@@ -249,7 +249,7 @@ namespace MidnightHour
                     ToggleScan();
                 return;
             }
-            if (InputCompat.Down(GameKey.Scan) && CanPlaceNow && !IsPaused)
+            if (InputCompat.Down(GameKey.Scan) && CanOpenScan && !IsPaused)
             {
                 ToggleScan();
                 return;
@@ -311,10 +311,19 @@ namespace MidnightHour
         /// <summary>True while Fuuka's scan of the current floor is open over the deploy phase or a battle.</summary>
         public bool ScanOpen { get; private set; }
 
-        /// <summary>Opens or closes Fuuka's scan of the current floor (deploy phase or battle). The game waits while it's open.</summary>
+        /// <summary>
+        /// Where Fuuka's scan can be reopened: deploy and battle (this floor), and the party screen at a stairs
+        /// breather (the NEXT floor: FloorIndex already points at it), so the party can be picked to counter it.
+        /// </summary>
+        public bool CanOpenScan
+        {
+            get { return CanPlaceNow || (State == GameState.PartySelect && !IsFirstPartySelect); }
+        }
+
+        /// <summary>Opens or closes Fuuka's scan of the current (or, at the breather, the next) floor. The game waits while it's open.</summary>
         public void ToggleScan()
         {
-            if (!ScanOpen && !CanPlaceNow) return;
+            if (!ScanOpen && !CanOpenScan) return;
             ScanOpen = !ScanOpen;
             if (ScanOpen)
             {

@@ -226,14 +226,14 @@ namespace MidnightHour
             if (gm.State != GameState.Briefing) DrawStatus(gm);
             DrawBossBar();
 
-            if (gm.CanPlaceNow)
+            if (gm.CanPlaceNow && !gm.ScanOpen)
             {
                 DrawTowerCards(gm);
                 if (showHelp) DrawHelp(gm);
                 DrawPlacementHint(gm);
             }
-            if (gm.State == GameState.Planning) DrawStartButton(gm);
-            if (gm.CanPlaceNow && gm.Towers.Count > 0) DrawScanButton(gm);
+            if (gm.State == GameState.Planning && !gm.ScanOpen) DrawStartButton(gm);
+            if (gm.CanPlaceNow && gm.Towers.Count > 0 && !gm.ScanOpen) DrawScanButton(gm);
 
             DrawBanner();
 
@@ -925,7 +925,8 @@ namespace MidnightHour
             Text(new Rect(0f, 120f, W, 60f), "FUUKA'S SCAN", sBanner, FuukaTeal);
             Rect panel = DrawScanPanel(gm, gm.FloorIndex, 200f);
             Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
-            if (Button(btn, "BACK TO THE FIGHT   [Tab]", Red, White)) gm.ToggleScan();
+            string back = gm.State == GameState.PartySelect ? "BACK TO THE PARTY   [Tab]" : "BACK TO THE FIGHT   [Tab]";
+            if (Button(btn, back, Red, White)) gm.ToggleScan();
             Text(new Rect(0f, btn.yMax + 16f, W, 30f), "The game waits while the scan is open.   Tab, Esc or Enter closes it.", sCenter, Grey);
         }
 
@@ -1056,6 +1057,8 @@ namespace MidnightHour
 
         void DrawPartySelect(GameManager gm)
         {
+            // Fuuka's scan of the next floor is open on top: draw nothing clickable underneath it.
+            if (gm.ScanOpen) return;
             Dim();
             bool first = gm.IsFirstPartySelect;
             int need = gm.PartySizeRequired;
@@ -1121,7 +1124,17 @@ namespace MidnightHour
             Rect btn = new Rect((W - 440f) * 0.5f, infoY + 96f, 440f, 68f);
             if (Button(btn, first ? "ENTER TARTARUS   [Enter]" : "CONTINUE   [Enter]", Red, White, ok))
                 gm.ConfirmParty();
-            Text(new Rect(0f, btn.yMax + 18f, W, 30f), "Press 1-8 or click a member to add or remove them.   Enter to confirm.", sCenter, Grey);
+            Text(new Rect(0f, btn.yMax + 18f, W, 30f),
+                 first ? "Press 1-8 or click a member to add or remove them.   Enter to confirm."
+                       : "Press 1-8 or click a member to add or remove them.   Enter to confirm.   Tab: Fuuka's scan of the next floor.",
+                 sCenter, Grey);
+
+            // At a breather: Fuuka's scan of the NEXT floor, so the party can be picked to counter its Shadows.
+            if (!first)
+            {
+                Rect scanBtn = new Rect(btn.x - 30f - 260f, btn.y + 10f, 260f, 48f);
+                if (Button(scanBtn, "SCAN NEXT FLOOR  [Tab]", new Color(0.1f, 0.4f, 0.38f), White)) gm.ToggleScan();
+            }
 
             // Floor 1's guided tutorial can be switched off before the climb.
             var tut = Tutorial.Instance;
