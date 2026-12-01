@@ -8,6 +8,16 @@ namespace MidnightHour
     /// </summary>
     public static class FuukaLines
     {
+        /// <summary>The story intro before the party screen (STORY.md §1-2): the stairs seal, and Fuuka explains.</summary>
+        public static readonly string[] Intro =
+        {
+            "Everyone, can you hear me? The stairs behind you just sealed shut... and the ones ahead of you too. We can't go up or down.",
+            "There's something powerful higher up in this block. It's locking the floors with... chains? And it's sending its Shadows down at us to wear us out.",
+            "Every floor has a seal. If we hold out and clear all the Shadows on a floor, its seal breaks and the stairs open. " +
+            "But its hold is pressing on your Personas, too. The closer we get, the fewer of them you'll be able to summon at once.",
+            "So we fight our way up, floor by floor, and find the Shadow behind all this. Choose who climbs with Makoto. I'll be right here, navigating.",
+        };
+
         public const string SealBroken = "The seal broke! That was one of its locks giving way... The stairs up are open. Take a breath, everyone.";
         public const string OutOfSP = "S.E.E.S. is out of SP! Nobody can summon right now. Hit Shadows on their weaknesses to get some back.";
         public const string Retry = "Okay, one more time. Same floor, same team. I'll keep scanning for you.";
