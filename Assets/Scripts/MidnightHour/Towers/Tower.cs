@@ -41,6 +41,7 @@ namespace MidnightHour
             {
                 var gm = GameManager.Instance;
                 float rate = gm != null ? gm.EffectiveFireRate(Def) : Def.fireRate;
+                if (orgiaTimer > 0f) rate *= orgiaMultiplier;
                 return rate * (1f + RoleEffects.SupportBonusAt(transform.position, this));
             }
         }
@@ -78,6 +79,21 @@ namespace MidnightHour
         GameObject buffMarker;
         float spFloatTimer;
 
+        // Aigis's Orgia Mode: a fire-rate burst, then an overheat that stops the tower.
+        float orgiaTimer, orgiaMultiplier = 1f, overheatTimer, pendingOverheat;
+        public bool InOrgiaMode { get { return orgiaTimer > 0f; } }
+        public bool IsOverheated { get { return overheatTimer > 0f; } }
+
+        public void StartOrgia(float seconds, float fireRateMultiplier, float overheatSeconds)
+        {
+            orgiaTimer = seconds;
+            orgiaMultiplier = Mathf.Max(1f, fireRateMultiplier);
+            pendingOverheat = overheatSeconds;
+            cooldown = 0f;
+            Flash.Spawn(head.position, Def.color, 2f, 0.4f);
+            if (HUD.Instance != null) HUD.Instance.Float(head.position + Vector3.up, "ORGIA MODE", new Color(1f, 0.5f, 0.2f), 30, 1.2f);
+        }
+
         void Update()
         {
             var gm = GameManager.Instance;
@@ -93,6 +109,22 @@ namespace MidnightHour
             retargetTimer -= dt;
 
             if (buffMarker != null) buffMarker.SetActive(RoleEffects.SupportBonusAt(transform.position, this) > 0f);
+
+            if (orgiaTimer > 0f)
+            {
+                orgiaTimer -= dt;
+                if (orgiaTimer <= 0f && pendingOverheat > 0f)
+                {
+                    overheatTimer = pendingOverheat;
+                    if (HUD.Instance != null) HUD.Instance.Float(head.position + Vector3.up, "OVERHEAT", new Color(0.7f, 0.7f, 0.75f), 26, 1.2f);
+                }
+            }
+            if (overheatTimer > 0f)
+            {
+                overheatTimer -= dt;
+                if (aimLine != null) aimLine.enabled = false;
+                return; // cooling down: no turning, no firing
+            }
             if (Def.role == TowerRole.SpBattery && gm.State == GameState.Battle && Def.roleStats.spPerSecond > 0f)
             {
                 // Thoth's regeneration itself runs in GameManager; this just shows it.

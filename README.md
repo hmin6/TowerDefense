@@ -75,6 +75,21 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
   - **Lakshmi (resistance breaker):** Shadows inside her 6 m aura lose their resistances (a pink pip, "RESIST BROKEN"), while weaknesses still apply. This turns Champion Knight's physical resistance off.
 - **Party selection (Persona 3's S.E.E.S.):** before the climb, Makoto picks 3 of 8 members, and each brings their own Persona tower. Makoto is the Wild Card and can field any of his 11 Personas. At each stairs breather between floors, you can swap members before redeploying on the next floor.
 - **Individual SP and skills (Persona 3's SP):** every party member has their own SP, and Makoto has one pool shared by all his Personas. SP is spent only on placing a Persona (each has its own cost) and on skills. There's no drain, so a placed Persona stays at 0 SP. SP comes back from **weakness hits** (to the attacker's owner), **Thoth**, the **stairs breather** top-up, and half the cost when you dismiss a tower. **Kills give no SP.** Each member's **skill** (Q / E / T, or click it, then click the target) costs their SP and cools down in game time, with an area preview while you aim. Makoto's **Persona Swap** (G) swaps one of his placed Personas for another on the same spot, for the incoming Persona's cost. If nobody can afford a placement when a floor starts, Fuuka warns "S.E.E.S. is out of SP!".
+- **Signature skills:**
+
+  | Member | Skill | Effect |
+  |---|---|---|
+  | Yukari | Magaru | Wind on an area that physically blows every Shadow back along the path |
+  | Junpei | Agilao | One huge fire hit on a single Shadow (click the Shadow) |
+  | Akihiko | Mazio | Electric area damage, with a 50% chance to stun each Shadow for 2 s |
+  | Mitsuru | Mabufu | Ice area damage, with a 50% chance to freeze each Shadow for 2.5 s (encased in ice) |
+  | Aigis | Orgia Mode | Palladion fires 3× faster for 6 s, then overheats for 3 s |
+  | Ken | Hama | Light area damage, with a 35% instant-kill chance on normal Shadows |
+  | Koromaru | Mudo | Curses every Shadow in an area: +50% damage taken for 6 s |
+  | Shinjiro | Heavy Blow | A Strike slam that deals double damage to heavy Shadows and throws them |
+  | Makoto | Persona Swap | Swaps a placed Persona for another of his in the same spot |
+
+  Stun and freeze hold a Shadow in place, so towers lead it at zero velocity. The final boss shrugs them off, and the Sleeping Table blocks every ailment.
 - **Field limit (the Jailer's seal):** the number of towers allowed drops floor by floor (8 → 4), so later floors force hard choices about which Personas to keep.
 - **Six sealed floors of Tartarus, each with its own Tziah I layout:** gold, palace-like corridors (gilded railings and pillars along every corridor, a colonnade around the hall, a dark arch where the Shadows enter, and the team's holdout in front of the chained, sealed stairs). Towers don't carry over, so every floor is redeployed from scratch. Each floor holds several waves, and its seal breaks only when every wave is cleared. **Fuuka's scan**, generated from the floor's data, lists every Shadow coming with its weaknesses and resistances, on arrival and again at each **stairs breather** before the next floor. Floor 6 is the boss floor.
 - **Physics juice:** splash damage with `AddExplosionForce`, death shards, swept sphere-cast collisions (fast shots never tunnel), screen shake, trails and flashes.

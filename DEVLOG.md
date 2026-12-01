@@ -26,6 +26,33 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #11 Signature skills
+**Time spent:** _(fill in)_
+**Goal:** each member's signature skill through the #10 skill system (Persona Swap already landed in #10).
+
+### Done
+- `SkillEffects.Apply` now covers every skill:
+  - **Magaru:** area damage plus a physics shove back along the path for every Shadow hit
+  - **Agilao:** one 160-damage fire hit on the clicked Shadow
+  - **Mazio / Mabufu:** area damage with a 50% chance per Shadow to stun (2 s) or freeze (2.5 s). The new `Enemy.ApplyHold` holds the Shadow in place (`CurrentSpeed` = 0, so towers lead it correctly). Freeze adds an ice shell around the model. Yellow / white pips.
+  - **Orgia Mode** (Self: no click needed): `Tower.StartOrgia` gives Palladion 3× fire rate for 6 s, then a 3 s overheat in which he neither turns nor fires
+  - **Hama:** area damage with a 35% instant kill on normal Shadows (the same rules as Nemesis)
+  - **Mudo:** area damage and a +50% curse for 6 s
+  - **Heavy Blow:** a Strike slam that deals double damage to heavy Shadows and throws them
+- **Bosses:** the final boss ignores stun, freeze and shoves. The Sleeping Table blocks stun, freeze, curse and instant kill, but can still be knocked down (the student's default).
+- `ContentVersion` 8. README: a skills table.
+
+### Problems & fixes
+- Koromaru's and Shinjiro's skills are [CHECK] in STORY.md. Per the batch instructions, they got the simplest fitting defaults (Mudo = area curse; Heavy Blow, a placeholder name) and are listed under "Decisions to review".
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] M4: #12 the Jailer
+
+---
+
 ## 2026-11-30: #10 Individual SP and the skill system
 **Time spent:** _(fill in)_
 **Goal:** every party member has their own SP; placing and skills spend it; skills have buttons, targeting and cooldowns.

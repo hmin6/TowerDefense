@@ -268,3 +268,6 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #10 | Benched members keep their SP between floors; the breather top-up goes to the current party and Makoto. | GameManager.GainSPAll |
 | #10 | Starting SP: members 70 (max 100), Makoto 120 (max 200); placement costs 20-45; +3 SP per weakness hit (placeholders for #17). | DefaultContent |
 | #10 | Persona Swap gives no refund for the Persona swapped out. | SkillEffects.PersonaSwap |
+| #11 | [CHECK] Koromaru's skill is Mudo: Dark area damage that curses every Shadow hit (+50% damage taken for 6 s). No instant kill, since Ken's Hama already has one. | DefaultContent Skills |
+| #11 | [CHECK] Shinjiro's skill is 'Heavy Blow' (a placeholder name): a Strike slam on a small area, double damage to heavy Shadows, and it throws them. | SkillEffects HeavyBlow |
+| #11 | The final boss is immune to stun, freeze and shoves; floor bosses aren't (but the Sleeping Table blocks every ailment). | Enemy.ApplyHold, Enemy.Shove |

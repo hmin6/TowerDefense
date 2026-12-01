@@ -54,9 +54,12 @@ namespace MidnightHour
         public bool IsKnockedDown { get { return state == State.KnockedDown; } }
         public bool IsSlowed { get { return slowTimer > 0f; } }
         public bool IsCursed { get { return curseTimer > 0f; } }
+        /// <summary>Stunned (Mazio) or frozen (Mabufu): held in place.</summary>
+        public bool IsHeld { get { return holdTimer > 0f; } }
+        public bool IsFrozen { get { return holdTimer > 0f && holdIsFreeze; } }
         /// <summary>Normal Shadows only: floor bosses, the boss and treasure Shadows can't be instantly killed.</summary>
         public bool CanBeExecuted { get { return Def != null && Def.rank == ShadowRank.Normal && !Def.blocksAilments; } }
-        public float CurrentSpeed { get { return Def.speed * (slowTimer > 0f ? slowMultiplier : 1f); } }
+        public float CurrentSpeed { get { return holdTimer > 0f ? 0f : Def.speed * (slowTimer > 0f ? slowMultiplier : 1f); } }
         public Vector3 AimPoint { get { return rb != null ? rb.position : transform.position; } }
         /// <summary>The direction the path runs at this Shadow's place on it (towards the team).</summary>
         public Vector3 PathDirection
@@ -78,6 +81,9 @@ namespace MidnightHour
         float slowMultiplier = 1f;
         float curseTimer;
         float curseMultiplier = 1f;
+        float holdTimer;
+        bool holdIsFreeze;
+        GameObject iceShell;
         float stunTimer;
         const float RecoverSpeed = 6f;
 
@@ -127,6 +133,11 @@ namespace MidnightHour
             float dt = Time.fixedDeltaTime;
             if (slowTimer > 0f) slowTimer -= dt;
             if (curseTimer > 0f) curseTimer -= dt;
+            if (holdTimer > 0f)
+            {
+                holdTimer -= dt;
+                if (holdTimer <= 0f && iceShell != null) Destroy(iceShell);
+            }
 
             switch (state)
             {
@@ -204,6 +215,34 @@ namespace MidnightHour
             rb.isKinematic = false;
             rb.useGravity = !IsFlying; // flyers are blown back through the air, not dropped
             rb.AddForce(impulse, ForceMode.VelocityChange);
+        }
+
+        /// <summary>
+        /// Stun (Mazio) or freeze (Mabufu): an ailment that holds the Shadow in place. The Sleeping Table blocks it,
+        /// and the final boss shrugs it off. Returns true if it took hold.
+        /// </summary>
+        public bool ApplyHold(float duration, bool freeze)
+        {
+            if (!IsAlive || duration <= 0f || Def.blocksAilments || Def.IsBoss) return false;
+            holdTimer = Mathf.Max(holdTimer, duration);
+            holdIsFreeze = freeze;
+            if (HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 1.1f), freeze ? "FROZEN" : "STUNNED",
+                                   ElementInfo.GetColor(freeze ? Element.Ice : Element.Elec), 24, 0.9f);
+            if (freeze && iceShell == null)
+            {
+                Bounds b = VisualFactory.RendererBounds(gameObject);
+                iceShell = VisualFactory.Prim(PrimitiveType.Cube, null, b.center, b.size * 1.15f + Vector3.one * 0.1f,
+                                              new Color(0.6f, 0.9f, 1f), 0.8f, false, "Ice");
+                iceShell.transform.SetParent(transform, true);
+                iceShell.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return true;
+        }
+
+        void OnDestroy()
+        {
+            if (iceShell != null) Destroy(iceShell);
         }
 
         /// <summary>Nemesis's instant kill. Returns true if the Shadow died.</summary>
