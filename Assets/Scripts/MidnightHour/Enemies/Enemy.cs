@@ -229,6 +229,9 @@ namespace MidnightHour
             // Almighty (and None) ignore affinities. If a type is somehow listed as both, the weakness wins.
             bool weak = Def.IsWeakTo(element);
             bool resist = !weak && Def.Resists(element);
+            // Lakshmi: inside her aura, resistances don't apply (weaknesses still do).
+            bool broken = resist && RoleEffects.ResistBrokenAt(AimPoint);
+            if (broken) resist = false;
 
             float dmg = amount * (weak ? weakMult : resist ? resistMult : 1f);
             if (curseTimer > 0f) dmg *= curseMultiplier;
@@ -241,6 +244,7 @@ namespace MidnightHour
                 hud.Float(AimPoint, Mathf.RoundToInt(dmg).ToString(), Color.white, 18, 0.6f);
                 if (weak) hud.Float(above, "WEAK!", new Color(1f, 0.85f, 0.2f), 30, 0.9f);
                 else if (resist) hud.Float(above, "RESIST", new Color(0.65f, 0.65f, 0.7f), 20, 0.7f);
+                else if (broken) hud.Float(above, "RESIST BROKEN", new Color(1f, 0.6f, 0.8f), 20, 0.7f);
             }
 
             if (HP <= 0f)

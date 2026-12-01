@@ -26,6 +26,28 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #9 Makoto's support Personas
+**Time spent:** _(fill in)_
+**Goal:** Sarasvati, Thoth and Lakshmi make the rest of the team better.
+
+### Done
+- **Sarasvati (support aura):** `RoleEffects.SupportBonusAt` gives every other tower within 6 m +35% fire rate. It takes the best aura covering a tower, so it doesn't stack, and since it's computed live it ends the moment she leaves. The aura shows as a ring on the ground, and buffed towers light a disc at their base.
+- **Thoth (SP battery):** `GameManager.RegenerateSP` adds 2 SP/s while he's on the field **during a battle**, with a "+SP" float every 2 s. Until #10 it fills the shared pool; #10 moves it to every member's own SP.
+- **Lakshmi (resistance breaker):** `RoleEffects.ResistBrokenAt` switches resistances off for Shadows inside her 6 m aura ("RESIST BROKEN", a pink pip on the health bar). Weaknesses still apply.
+- `Tower.IsChained` exists as a placeholder for the Jailer (#12), and the auras and Thoth already respect it.
+- `ContentVersion` 6. README: the support roles.
+
+### Problems & fixes
+- Thoth gives fractional SP per frame while SP is an int, so a carry accumulator adds whole points.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] M3: #10 individual SP and the skill system
+
+---
+
 ## 2026-11-30: #8 Makoto's traps and area
 **Time spent:** _(fill in)_
 **Goal:** Jack Frost, Melchizedek and Shiisaa control space instead of picking single targets.

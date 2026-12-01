@@ -368,6 +368,9 @@ namespace MidnightHour
                 float ax = bg.xMax + 3;
                 if (e.IsSlowed) { Fill(new Rect(ax, bg.y, 8, h), ElementInfo.GetColor(Element.Ice)); ax += 10; }
                 if (e.IsCursed) { Fill(new Rect(ax, bg.y, 8, h), ElementInfo.GetColor(Element.Dark)); ax += 10; }
+                // In Lakshmi's aura with something to break: a pink pip.
+                if (e.Def.resists != null && e.Def.resists.Count > 0 && RoleEffects.ResistBrokenAt(e.AimPoint))
+                { Fill(new Rect(ax, bg.y, 8, h), new Color(1f, 0.6f, 0.8f)); ax += 10; }
             }
         }
 

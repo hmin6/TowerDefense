@@ -76,6 +76,9 @@ namespace MidnightHour
                 case TowerRole.Trapper: return $"Lobs frost mines on the path (up to {r.mineCap}); burst {r.mineBurstRadius:0.#} m, ground only";
                 case TowerRole.Pulse: return $"No projectile: hits every Shadow within {d.range:0.#} m every {1f / Mathf.Max(0.01f, d.fireRate):0.#}s";
                 case TowerRole.LastLine: return $"Only engages Shadows within {r.lastLineMeters:0} m of the team";
+                case TowerRole.SupportAura: return $"Towers within {r.auraRadius:0.#} m fire {r.auraFireRateBonus * 100f:0}% faster";
+                case TowerRole.SpBattery: return $"+{r.spPerSecond:0.#} SP/s while on the field in battle";
+                case TowerRole.ResistanceBreaker: return $"Shadows within {r.auraRadius:0.#} m lose their resistances";
                 default: return "";
             }
         }
@@ -213,6 +216,16 @@ namespace MidnightHour
         [Header("Last line of defense (Shiisaa)")]
         [Tooltip("Only engages Shadows with at most this many meters of path left before the team.")]
         public float lastLineMeters = 0f;
+
+        [Header("Auras (Sarasvati, Lakshmi)")]
+        [Tooltip("Radius of the aura around the tower (meters), shown as a ring on the ground.")]
+        public float auraRadius = 0f;
+        [Tooltip("Sarasvati: other towers in her aura fire this much faster (0.35 = +35%). Doesn't stack.")]
+        public float auraFireRateBonus = 0f;
+
+        [Header("SP battery (Thoth)")]
+        [Tooltip("SP regenerated per second while he's on the field during a battle.")]
+        public float spPerSecond = 0f;
     }
 
     /// <summary>A S.E.E.S. member who can join the party. Each places exactly one tower: their own Persona.</summary>
