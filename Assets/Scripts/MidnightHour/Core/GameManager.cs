@@ -312,12 +312,13 @@ namespace MidnightHour
         public bool ScanOpen { get; private set; }
 
         /// <summary>
-        /// Where Fuuka's scan can be reopened: deploy and battle (this floor), and the party screen at a stairs
-        /// breather (the NEXT floor: FloorIndex already points at it), so the party can be picked to counter it.
+        /// Where Fuuka's scan can be reopened: deploy and battle (this floor), and every party screen: before the
+        /// climb it shows Floor 1, at a stairs breather the NEXT floor (FloorIndex already points at it), so the
+        /// party can be picked to counter what's coming.
         /// </summary>
         public bool CanOpenScan
         {
-            get { return CanPlaceNow || (State == GameState.PartySelect && !IsFirstPartySelect); }
+            get { return CanPlaceNow || State == GameState.PartySelect; }
         }
 
         /// <summary>Opens or closes Fuuka's scan of the current (or, at the breather, the next) floor. The game waits while it's open.</summary>

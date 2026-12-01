@@ -1125,16 +1125,16 @@ namespace MidnightHour
             if (Button(btn, first ? "ENTER TARTARUS   [Enter]" : "CONTINUE   [Enter]", Red, White, ok))
                 gm.ConfirmParty();
             Text(new Rect(0f, btn.yMax + 18f, W, 30f),
-                 first ? "Press 1-8 or click a member to add or remove them.   Enter to confirm."
-                       : "Press 1-8 or click a member to add or remove them.   Enter to confirm.   Tab: Fuuka's scan of the next floor.",
+                 "Press 1-8 or click a member to add or remove them.   Enter to confirm.   " +
+                 (first ? "Tab: Fuuka's scan of Floor 1." : "Tab: Fuuka's scan of the next floor."),
                  sCenter, Grey);
 
-            // At a breather: Fuuka's scan of the NEXT floor, so the party can be picked to counter its Shadows.
-            if (!first)
-            {
-                Rect scanBtn = new Rect(btn.x - 30f - 260f, btn.y + 10f, 260f, 48f);
-                if (Button(scanBtn, "SCAN NEXT FLOOR  [Tab]", new Color(0.1f, 0.4f, 0.38f), White)) gm.ToggleScan();
-            }
+            // Fuuka's scan of the floor ahead (Floor 1 before the climb, the next floor at a breather), so the party
+            // can be picked to counter its Shadows. The button is sized to its label, left of the confirm button.
+            string scanLabel = first ? "SCAN FLOOR 1  [Tab]" : "SCAN NEXT FLOOR  [Tab]";
+            float scanW = Mathf.Min(sButton.CalcSize(new GUIContent(scanLabel)).x + 40f, btn.x - 50f);
+            Rect scanBtn = new Rect(btn.x - 30f - scanW, btn.y + 10f, scanW, 48f);
+            if (Button(scanBtn, scanLabel, new Color(0.1f, 0.4f, 0.38f), White)) gm.ToggleScan();
 
             // Floor 1's guided tutorial can be switched off before the climb.
             var tut = Tutorial.Instance;
