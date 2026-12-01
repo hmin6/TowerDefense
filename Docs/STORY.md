@@ -62,9 +62,12 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
   - **the Opulent Hand:** SP to every party member, Makoto included
 
   **Kills give no SP.**
-- **Proposed:** a small SP top-up for everyone at the stairs breather between floors.
+- **Breather top-up (default, review after testing):** a small SP top-up for every party member and Makoto at the stairs breather between floors.
+- **Refunds (default, review after testing):** dismissing a tower with X refunds **50%** of its placement SP to its owner. Clearing a floor clears the field but refunds **nothing**.
+- **Thoth (default, review after testing):** his regeneration also refills **Makoto's** pool, not only the members'.
 - There's no separate game-over rule for SP. If nobody can afford to place anything, the normal loss happens when the Shadows reach the team. If nobody can place at the start of a floor, Fuuka warns: **"S.E.E.S. is out of SP!"**
 - **Proposed:** only the **members** have signature skills. **Makoto** has one skill of his own: **Persona Swap**, which instantly swaps one of his placed Personas for another (the Wild Card). His Personas don't have separate skills, which keeps the number of buttons sensible.
+  - **Persona Swap cost (default, review after testing):** the incoming Persona's **placement cost** (from Makoto's pool), plus a cooldown.
 - **Numbers (all to tune in playtesting):**
   - **SP per member:** starting SP and maximum.
   - **Placement cost** of each Persona.
@@ -113,6 +116,10 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
 
 **How "fast" and "flying" are decided:** *Persona 3*'s battles are turn-based, so Shadows don't have a speed or a flying type. For the tower defense, they're assigned by how each Shadow looks: Drives and Wheels are vehicles, so they're fast; Tiaras and Idols float, so they fly.
 
+**Flyers vs. ground effects (default, review after testing):** ground-only effects **miss flying Shadows**: Jack Frost's frost mines and Junpei's (Hermes's) ground splash. This gives Thor's anti-air role its job.
+
+**Floor bosses (default, review after testing):** the Arcane Turrets and the Sleeping Table get the **big health bar**, like the final boss, but they **can still be knocked down** by their weaknesses.
+
 **Optional extra:** the **Opulent Hand** (a rare treasure Shadow in Tziah I) could show up now and then and run for the exit. Defeat it before it escapes, and every party member, Makoto included, gets SP.
 
 **Weaknesses (original *Persona 3*, Tziah I):**
@@ -132,7 +139,7 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
 | Constancy Relic | Fire | |
 | Magical Magus | Fire | |
 | Hakurou Musha | Light, Dark | |
-| Sleeping Table | Ice, Light, Dark | Blocks all ailments |
+| Sleeping Table | Ice, Light, Dark | Blocks all ailments: immune to slow, freeze, stun, curse and instant kill, but weakness hits still knock it down (default, review after testing) |
 | Opulent Hand | None | |
 
 Source: a Persona 3 FES enemy table for Tziah I (floors 114-138), plus the Megami Tensei Wiki for the Sleeping Table. The table didn't label its columns. I read them as Slash, Strike, Pierce, Fire, Ice, Elec, Wind, Light, Dark, in the game's usual order, and that reading matches the other sources for Arcane Turret (elec), Brave Wheel (ice) and Hakurou Musha (light, dark).
@@ -222,7 +229,7 @@ In the movies, Makoto gains a Persona from each full moon Shadow, matching its A
 - [x] Tower cost: each Persona costs its owner's SP to place (no drain over time)
 - [x] SP starting numbers (proposed; tuned in playtesting)
 - [x] SP returns from weakness hits, Thoth and the Opulent Hand; kills give no SP; no separate out-of-SP game over
-- [ ] SP top-up at the stairs breather (proposed)
+- [x] SP top-up at the stairs breather (default, review after testing)
 - [x] Suppression stays; no way to win slots back
 - [x] Setting: Tziah I (original *Persona 3*), floors 114-138
 - [x] Six floors with the Tziah I Shadow lineup (proposed)
@@ -235,3 +242,11 @@ In the movies, Makoto gains a Persona from each full moon Shadow, matching its A
 - [x] Story intro before the party screen, and Floor 1 as a guided tutorial
 
 Once these are checked, the build gets split into GitHub issues and done in Claude Code.
+
+## Decisions to review
+
+From 2026-11-30 the remaining issues are built in one batch on the `dev` branch. Open questions were answered with the student's **defaults** (marked "default, review after testing" above). Anything else the doc didn't cover was given the simplest option that fits the story, and is listed here (and in the PR that built it) for review after testing.
+
+| Issue | Decision | Where |
+|---|---|---|
+| _(filled in as each issue is built)_ | | |
