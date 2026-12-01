@@ -364,7 +364,10 @@ namespace MidnightHour
                         pips++;
                     }
                 if (pips == 0) Fill(new Rect(bg.x - 11, bg.y, 8, h), ElementInfo.GetColor(Element.None));
-                if (e.IsSlowed) Fill(new Rect(bg.xMax + 3, bg.y, 8, h), ElementInfo.GetColor(Element.Ice));
+                // Ailment pips on the right: slow (ice blue), curse (dark purple).
+                float ax = bg.xMax + 3;
+                if (e.IsSlowed) { Fill(new Rect(ax, bg.y, 8, h), ElementInfo.GetColor(Element.Ice)); ax += 10; }
+                if (e.IsCursed) { Fill(new Rect(ax, bg.y, 8, h), ElementInfo.GetColor(Element.Dark)); ax += 10; }
             }
         }
 
@@ -619,7 +622,12 @@ namespace MidnightHour
         /// <summary>Full stats for the hovered card, floating just above it.</summary>
         void DrawTowerTooltip(GameManager gm, TowerDef d, Rect anchor)
         {
-            const float w = 460f, h = 156f;
+            const float w = 500f;
+            string detail = DefInfo.RoleDetail(d);
+            string stats = TowerStatsLine(gm, d) + "\n" +
+                           $"Range {d.range:0.#} m   Dmg {gm.EffectiveDamage(d):0}" + (detail.Length > 0 ? $"   ·   {detail}" : "") + "\n" +
+                           d.description;
+            float h = 72f + sSmall.CalcHeight(new GUIContent(stats), w - 30f);
             float x = Mathf.Clamp(anchor.center.x - w * 0.5f, 10f, W - w - 10f);
             Rect r = new Rect(x, anchor.y - h - 8f, w, h);
             Fill(r, new Color(0.02f, 0.02f, 0.03f, 0.97f));
@@ -627,14 +635,14 @@ namespace MidnightHour
             string who = d.user == PartyMember.Makoto ? "Makoto (Wild Card)" : gm.MemberName(d.user);
             Text(new Rect(r.x + 20, r.y + 8, w - 30, 30), d.displayName, sHeader, White);
             Text(new Rect(r.x + 20, r.y + 40, w - 30, 22),
-                 $"{who}  ·  {DefInfo.ArcanaLabel(d.arcana)}  ·  {ElementInfo.Label(d.element)}", sMini, Gold);
-            string extra = (d.splashRadius > 0.01f ? $"   Splash {d.splashRadius:0.#} m" : "") +
-                           (d.slowDuration > 0f ? $"   Slow {Mathf.RoundToInt((1f - d.slowMultiplier) * 100f)}%" : "");
-            string stats =
-                $"Rate {gm.EffectiveFireRate(d):0.0#}/s   Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " (arc)" : "")}   Height {d.height:0.0} m\n" +
-                $"Range {d.range:0.#} m   Dmg {gm.EffectiveDamage(d):0}{extra}\n" +
-                d.description;
+                 $"{who}  ·  {DefInfo.ArcanaLabel(d.arcana)}  ·  {DefInfo.RoleLabel(d.role)}  ·  {ElementInfo.Label(d.element)}", sMini, Gold);
             Text(new Rect(r.x + 20, r.y + 64, w - 30, h - 68), stats, sSmall, new Color(0.88f, 0.88f, 0.9f));
+        }
+
+        /// <summary>Rate, projectile speed and height: the three numbers requirement B compares.</summary>
+        string TowerStatsLine(GameManager gm, TowerDef d)
+        {
+            return $"Rate {gm.EffectiveFireRate(d):0.0#}/s   Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " (arc)" : "")}   Height {d.height:0.0} m";
         }
 
         void DrawPlacementHint(GameManager gm)

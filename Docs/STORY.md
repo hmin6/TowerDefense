@@ -254,3 +254,7 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #25 | All six layouts share the 40 x 26 m board (no per-floor board size), so placement bounds and the camera rules stay the same. | DefaultContent.Floors |
 | #25 | Corridor railings and pillars have no colliders: they never block placement, shots or knockdowns. | GameBootstrap.BuildCorridor |
 | #25 | The team's holdout is a gold dais in front of the chained, sealed stairs, with a red S.E.E.S. banner (it replaces the Clock Tower). | GameBootstrap.BuildSpawnAndGoal |
+| #6 | Ken's instant kill only works on normal Shadows: floor bosses (Arcane Turrets, Sleeping Table), the final boss and treasure Shadows are immune. | Enemy.CanBeExecuted |
+| #6 | Io's pushback can't move the final boss; floor bosses can be pushed. | Enemy.Shove |
+| #6 | Polydeuces's combo grows with each consecutive shot at the same Shadow (+15%, up to x7) and resets when he switches target. | Tower.Fire |
+| #6 | Hermes never targets flying Shadows (his splash is ground-only, so he'd waste shots on them). | RoleStats.groundOnly |

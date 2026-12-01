@@ -53,6 +53,15 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
   - **ALL-OUT ATTACK!:** when every Shadow on the field is knocked down at once, they all take 50% of their max HP, with a screen shake.
 - **Ballistic predictive aim:** the Agi Inferno fires a gravity-affected Rigidbody. The solver iterates the flight time against the target's predicted position. It then **corrects for PhysX's semi-implicit Euler integration** (−½·g·Δt), so the simulated shell actually lands where the math says.
 - **Path-aware aim mode (toggle P):** instead of linear lead, towers predict *along the spline*, so they hit Shadows rounding corners. The assignment's "current velocity" version stays the default, and you can switch modes live to compare them.
+- **19 tower roles, no overlaps (STORY.md §5).** Every hit goes through one role pipeline (`RoleEffects.Hit`), whether it comes from a bullet, an explosion or a projectile-less attack.
+  - **Io (pushback):** wind arrows shove a Shadow back along the path with a real physics impulse (a dynamic Rigidbody), and it recovers onto the path from its new, earlier spot.
+  - **Hermes (artillery):** ballistic fireballs with splash. The splash is on the ground, so Hermes never targets flyers.
+  - **Polydeuces (brawler):** a combo of +15% damage per consecutive punch on the same Shadow, up to ×7, and the punches visibly grow.
+  - **Penthesilea (controller):** her hits slow Shadows.
+  - **Palladion (sniper):** the longest range, and each bullet pierces through 2 Shadows in a line (a long tracer).
+  - **Nemesis (executioner):** a 35% chance to instantly kill a normal Shadow at or below 30% HP ("EXECUTED").
+  - **Cerberus (debuffer):** a curse that makes the Shadow take +30% damage from everyone (purple pip).
+  - **Castor (tank buster):** slow, massive Strike hits that deal double damage to Shadows with 200+ max HP ("HEAVY!").
 - **Party selection (Persona 3's S.E.E.S.):** before the climb, Makoto picks 3 of 8 members, and each brings their own Persona tower. Makoto is the Wild Card and can field any of his 11 Personas. At each stairs breather between floors, you can swap members before redeploying on the next floor.
 - **Field limit (the Jailer's seal):** the number of towers allowed drops floor by floor (8 → 4), so later floors force hard choices about which Personas to keep.
 - **Six sealed floors of Tartarus, each with its own Tziah I layout:** gold, palace-like corridors (gilded railings and pillars along every corridor, a colonnade around the hall, a dark arch where the Shadows enter, and the team's holdout in front of the chained, sealed stairs). Towers don't carry over, so every floor is redeployed from scratch. Each floor holds several waves, and its seal breaks only when every wave is cleared. **Fuuka's scan**, generated from the floor's data, lists every Shadow coming with its weaknesses and resistances, on arrival and again at each **stairs breather** before the next floor. Floor 6 is the boss floor.

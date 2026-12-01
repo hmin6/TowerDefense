@@ -26,7 +26,8 @@ namespace MidnightHour
             }
         }
 
-        enum State { Walking, KnockedDown, Recovering, Dead }
+        // Shoved = thrown back by a pushback hit (real physics), like a knockdown but not "down" for an All-Out Attack.
+        enum State { Walking, KnockedDown, Shoved, Recovering, Dead }
 
         public EnemyDef Def { get; private set; }
         public int TypeIndex { get; private set; }
@@ -52,14 +53,31 @@ namespace MidnightHour
         public bool IsAlive { get { return state != State.Dead; } }
         public bool IsKnockedDown { get { return state == State.KnockedDown; } }
         public bool IsSlowed { get { return slowTimer > 0f; } }
+        public bool IsCursed { get { return curseTimer > 0f; } }
+        /// <summary>Normal Shadows only: floor bosses, the boss and treasure Shadows can't be instantly killed.</summary>
+        public bool CanBeExecuted { get { return Def != null && Def.rank == ShadowRank.Normal && !Def.blocksAilments; } }
         public float CurrentSpeed { get { return Def.speed * (slowTimer > 0f ? slowMultiplier : 1f); } }
         public Vector3 AimPoint { get { return rb != null ? rb.position : transform.position; } }
+        /// <summary>The direction the path runs at this Shadow's place on it (towards the team).</summary>
+        public Vector3 PathDirection
+        {
+            get
+            {
+                if (path == null) return transform.forward;
+                path.Evaluate(Distance, out Vector3 dir);
+                return dir;
+            }
+        }
+        /// <summary>Meters of path left before this Shadow reaches the team.</summary>
+        public float RemainingDistance { get { return path != null ? Mathf.Max(0f, path.TotalLength - Distance) : 0f; } }
 
         State state = State.Walking;
         Rigidbody rb;
         EnemyPath path;
         float slowTimer;
         float slowMultiplier = 1f;
+        float curseTimer;
+        float curseMultiplier = 1f;
         float stunTimer;
         const float RecoverSpeed = 6f;
 
@@ -108,6 +126,7 @@ namespace MidnightHour
             if (Def == null || path == null) return;
             float dt = Time.fixedDeltaTime;
             if (slowTimer > 0f) slowTimer -= dt;
+            if (curseTimer > 0f) curseTimer -= dt;
 
             switch (state)
             {
@@ -127,6 +146,7 @@ namespace MidnightHour
                     break;
                 }
                 case State.KnockedDown:
+                case State.Shoved:
                 {
                     Velocity = rb.GetVelocity();
                     stunTimer -= dt;
@@ -160,6 +180,44 @@ namespace MidnightHour
             slowTimer = Mathf.Max(slowTimer, duration);
         }
 
+        /// <summary>Cerberus's curse (an ailment): the Shadow takes <paramref name="multiplier"/>x damage from everyone.</summary>
+        public void ApplyCurse(float multiplier, float duration)
+        {
+            if (!IsAlive || duration <= 0f || multiplier <= 1f || Def.blocksAilments) return;
+            if (curseTimer <= 0f && HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 0.9f), "CURSED", ElementInfo.GetColor(Element.Dark), 20, 0.8f);
+            curseMultiplier = Mathf.Max(multiplier, curseTimer > 0f ? curseMultiplier : 1f);
+            curseTimer = Mathf.Max(curseTimer, duration);
+        }
+
+        /// <summary>
+        /// Io's pushback: real physics throws the Shadow back (a dynamic Rigidbody with an impulse), and its place on
+        /// the path moves back by <paramref name="metersBack"/>. It then recovers onto the path from there.
+        /// Only a walking Shadow can be shoved, and the final boss can't be.
+        /// </summary>
+        public void Shove(Vector3 impulse, float metersBack, float time = 0.35f)
+        {
+            if (!IsAlive || state != State.Walking || Def.IsBoss) return;
+            state = State.Shoved;
+            stunTimer = time;
+            Distance = Mathf.Max(0f, Distance - Mathf.Max(0f, metersBack));
+            rb.isKinematic = false;
+            rb.useGravity = !IsFlying; // flyers are blown back through the air, not dropped
+            rb.AddForce(impulse, ForceMode.VelocityChange);
+        }
+
+        /// <summary>Nemesis's instant kill. Returns true if the Shadow died.</summary>
+        public bool Execute()
+        {
+            if (!IsAlive || !CanBeExecuted) return false;
+            if (HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 1f), "EXECUTED", ElementInfo.GetColor(Element.Light), 30, 1f);
+            Flash.Spawn(AimPoint, ElementInfo.GetColor(Element.Light), 1.6f, 0.4f);
+            HP = 0f;
+            Die();
+            return true;
+        }
+
         /// <summary>Deals damage with Persona-style weakness / resist rules. Returns what happened.</summary>
         public HitResult TakeDamage(float amount, Element element, Vector3 hitDirection, Tower source)
         {
@@ -173,6 +231,7 @@ namespace MidnightHour
             bool resist = !weak && Def.Resists(element);
 
             float dmg = amount * (weak ? weakMult : resist ? resistMult : 1f);
+            if (curseTimer > 0f) dmg *= curseMultiplier;
             HP -= dmg;
 
             var hud = HUD.Instance;
@@ -211,6 +270,7 @@ namespace MidnightHour
             push.Normalize();
 
             rb.isKinematic = false;
+            rb.useGravity = true; // flyers are knocked out of the air
             rb.AddForce(push * 2.5f + Vector3.up * 4.5f, ForceMode.VelocityChange);
             rb.AddTorque(Random.onUnitSphere * 6f, ForceMode.VelocityChange);
 
