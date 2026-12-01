@@ -39,7 +39,8 @@ namespace MidnightHour
 
         /// <summary>
         /// The Tziah I Shadows (STORY.md §3). Weaknesses and resistances are from the original Persona 3 table.
-        /// HP and speed are PLACEHOLDERS to tune in playtesting (#17). STORY.md only fixes these relations:
+        /// HP and speed are PLACEHOLDERS to tune in playtesting (#17), but every type keeps its own HP and its own speed
+        /// (requirement A; #16 nudged the shared ones apart). STORY.md only fixes these relations:
         /// Drives and Wheels are fast, Tiaras and Idols fly, Champion Knight is tanky and resists physical,
         /// the Arcane Turret has the highest HP of the regular Shadows, and Hakurou Musha is the strongest
         /// Shadow in Tziah I. Floor 6's boss is the Jailer, an original Shadow (STORY.md §4).
@@ -53,7 +54,12 @@ namespace MidnightHour
             table.blocksAilments = true;
             // Floor 6: the Jailer (STORY.md §4). Its chains seal the stairs and suppress the Personas: in the fight it
             // chains one tower at a time and summons Shadows at its feet. It can't be knocked down.
-            var jailer = S("The Jailer", 3200f, 1.0f, None, None,
+            // Treasure (#15, optional): a rare, fast Shadow with no weaknesses that runs for it, and slips away
+            // three quarters of the way along the path (#16), so it never reaches the team.
+            var hand = S("Opulent Hand", 150f, 6.4f, None, None,
+                         PrimitiveType.Sphere, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.95f, 0.75f, 0.2f), ShadowMovement.Fast, ShadowRank.Treasure);
+            hand.escapeAt = 0.75f;
+            var jailer = S("The Jailer", 3200f, 1.1f, None, None,
                            PrimitiveType.Capsule, new Vector3(1.5f, 1.7f, 1.5f), new Color(0.09f, 0.08f, 0.07f), rank: ShadowRank.Boss);
             jailer.chainEvery = 8f;
             jailer.chainDuration = 4f;
@@ -83,21 +89,19 @@ namespace MidnightHour
                 S("Tranquil Idol", 85f, 2.6f, E(Element.Dark), None,
                   PrimitiveType.Capsule, new Vector3(0.6f, 0.6f, 0.6f), new Color(0.12f, 0.2f, 0.18f), Fly),
                 // Floor 5: everything at once, ending with the Sleeping Table
-                S("Death Twins", 130f, 2.8f, E(Element.Strike), None,
+                S("Death Twins", 130f, 2.9f, E(Element.Strike), None,
                   PrimitiveType.Capsule, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.2f, 0.04f, 0.1f)),
                 S("Elegant Mother", 160f, 2.2f, E(Element.Elec, Element.Dark), None,
                   PrimitiveType.Sphere, new Vector3(1.35f, 1.1f, 1.35f), new Color(0.25f, 0.08f, 0.2f)),
                 S("Constancy Relic", 140f, 2.4f, E(Element.Fire), None,
                   PrimitiveType.Cube, new Vector3(1f, 1f, 1f), new Color(0.18f, 0.16f, 0.12f)),
-                S("Magical Magus", 120f, 3.0f, E(Element.Fire), None,
+                S("Magical Magus", 120f, 3.1f, E(Element.Fire), None,
                   PrimitiveType.Capsule, new Vector3(0.75f, 0.85f, 0.75f), new Color(0.1f, 0.06f, 0.22f)),
-                S("Hakurou Musha", 420f, 2.6f, E(Element.Light, Element.Dark), None,
+                S("Hakurou Musha", 420f, 2.7f, E(Element.Light, Element.Dark), None,
                   PrimitiveType.Capsule, new Vector3(1.1f, 1.2f, 1.1f), new Color(0.3f, 0.3f, 0.32f)),
                 table,
                 jailer,
-                // Treasure (#15, optional): a rare, fast Shadow with no weaknesses that runs for the exit.
-                S("Opulent Hand", 140f, 6.4f, None, None,
-                  PrimitiveType.Sphere, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.95f, 0.75f, 0.2f), ShadowMovement.Fast, ShadowRank.Treasure),
+                hand,
             };
         }
 

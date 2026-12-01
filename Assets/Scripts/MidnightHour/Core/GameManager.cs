@@ -505,14 +505,9 @@ namespace MidnightHour
 
         public void EnemyReachedGoal(Enemy e)
         {
+            // Any Shadow that completes its path ends the game, no exceptions (requirement C).
+            // The Opulent Hand never gets here: it escapes partway along (EnemyDef.escapeAt).
             if (State != GameState.Battle) return;
-            if (e != null && e.Def.rank == ShadowRank.Treasure)
-            {
-                // The treasure Shadow escaping is not the team being overrun (requirement C still holds for the rest).
-                Banner("THE OPULENT HAND ESCAPED", new Color(0.8f, 0.7f, 0.4f));
-                Fuuka(FuukaLines.TreasureEscaped, true);
-                return;
-            }
             if (spawner != null) spawner.Stop();
             SetState(GameState.GameOver);
             Banner("S.E.E.S. IS OVERRUN", DangerRed);
@@ -527,6 +522,13 @@ namespace MidnightHour
             Banner($"{boss.Def.displayName.ToUpperInvariant()}  -  ITS CHAINS HOLD EVERY SEAL", DangerRed);
             Fuuka(FuukaLines.BossAppears, true);
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.5f);
+        }
+
+        /// <summary>The treasure Shadow slipped away before reaching the team: nothing happens, Fuuka just says so.</summary>
+        public void OnTreasureEscaped(Enemy e)
+        {
+            if (State != GameState.Battle) return;
+            Fuuka(FuukaLines.TreasureEscaped, true);
         }
 
         public void OnEnemyKilled(Enemy e)

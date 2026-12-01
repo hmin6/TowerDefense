@@ -271,7 +271,7 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #11 | **Approved 2026-11-30.** Koromaru's skill is Mudo: Dark area damage that curses every Shadow hit (+50% damage taken for 6 s). No instant kill, since Ken's Hama already has one. | DefaultContent Skills |
 | #11 | **Named 2026-11-30.** Shinjiro's skill is **Akasha Arts**: a Strike slam on a small area, double damage to heavy Shadows, and it throws them. | SkillEffects AkashaArts |
 | #11 | The final boss is immune to stun, freeze and shoves; floor bosses aren't (but the Sleeping Table blocks every ailment). | Enemy.ApplyHold, Enemy.Shove |
-| #12 | The Jailer has no weaknesses or resistances (it can't be knocked down anyway); 3200 HP. | DefaultContent.Enemies |
+| #12 | The Jailer has no weaknesses or resistances (it can't be knocked down anyway); 3200 HP, 1.1 m/s. | DefaultContent.Enemies |
 | #12 | Every 8 s it chains the unchained tower with the highest damage x fire rate for 4 s; every 15 s it summons 2 Magical Magus at its own spot on the path. | BossAbilities |
 | #13 | Tartarus floor numbers: 116F, 119F, 122F (Arcane Turrets), 128F, 135F (Sleeping Table), 138F (the Jailer, just below the 139F barrier). | DefaultContent.TartarusFloors |
 | #13 | Fuuka's lines are original writing; her box sits in a strip above the party row, and the start button moved to the right of that strip. | FuukaLines, HUD.DrawFuuka |
@@ -279,5 +279,7 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #14 | The breather talk happens before the party swap, so it's with someone who just fought on that floor. | GameState.Bond |
 | #26 | Tutorial prompts show once per session (not after Retry floor, and not again after a Retreat); the two important ones run the game at 0.2x for 1.6 s instead of pausing. | Tutorial |
 | #26 | Retreat goes straight to the party screen without replaying the intro. | GameManager.BeginGame |
-| #15 | The Opulent Hand runs the normal path; reaching the end means it escaped (not an overrun). 35% chance per floor, appears 6-20 s into the battle while waves are still running, +40 SP to every party member and Makoto. | GameManager Opulent Hand |
+| #15 | The Opulent Hand runs the normal path. 35% chance per floor, appears 6-20 s into the battle while waves are still running, +40 SP to every party member and Makoto. | GameManager Opulent Hand |
+| #16 | **Student's decision (2026-12-01):** the Opulent Hand escapes at 75% of the path (a poof and Fuuka's "It's getting away!"; no game over, no reward), so it never completes the path and every Shadow that reaches the team ends the game. | EnemyDef.escapeAt |
+| #16 | **Student's decision (2026-12-01):** every Shadow type has its own speed and HP. Death Twins 2.9 m/s, Magical Magus 3.1 m/s, Hakurou Musha 2.7 m/s, the Jailer 1.1 m/s, the Opulent Hand 150 HP. | DefaultContent.Enemies |
 | #17 | Balance defaults from a paper model (no playtest): Makoto starts with 150 SP, his Personas cost 20-35, breather +40, +4 SP per weakness hit, Thoth 0.5 SP/s, the Jailer summons every 18 s. These replace the #10 placeholder numbers. | DefaultContent, GameBootstrap |
