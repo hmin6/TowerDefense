@@ -219,7 +219,9 @@ namespace MidnightHour
         }
 
         /// <summary>Deals damage with Persona-style weakness / resist rules. Returns what happened.</summary>
-        public HitResult TakeDamage(float amount, Element element, Vector3 hitDirection, Tower source)
+        /// <param name="attacker">Who gets the weakness-hit SP when there's no tower (a skill). A tower's owner wins otherwise.</param>
+        public HitResult TakeDamage(float amount, Element element, Vector3 hitDirection, Tower source,
+                                    PartyMember attacker = PartyMember.None)
         {
             if (!IsAlive) return HitResult.None;
             var gm = GameManager.Instance;
@@ -246,6 +248,10 @@ namespace MidnightHour
                 else if (resist) hud.Float(above, "RESIST", new Color(0.65f, 0.65f, 0.7f), 20, 0.7f);
                 else if (broken) hud.Float(above, "RESIST BROKEN", new Color(1f, 0.6f, 0.8f), 20, 0.7f);
             }
+
+            // A weakness hit gives the attacker's owner a little SP (STORY.md §2).
+            if (weak && gm != null)
+                gm.OnWeaknessHit(source != null && source.Def != null ? source.Def.user : attacker, AimPoint);
 
             if (HP <= 0f)
             {

@@ -434,7 +434,7 @@ namespace MidnightHour
                 }
                 Text(new Rect(36, 64, 500, 28), phase, sSmall, Red);
                 Text(new Rect(36, 92, 500, 30),
-                     $"SP {gm.SP}     FIELD {gm.TowerCount}/{gm.FieldLimit}     SHADOWS {gm.ShadowsRemaining}", sBody, White);
+                     $"FIELD {gm.TowerCount}/{gm.FieldLimit}     SHADOWS {gm.ShadowsRemaining}", sBody, White);
                 Text(new Rect(36, 122, 500, 26),
                      $"Floor {gm.FloorNumber} of {gm.Floors.Count}     Defeated {gm.Kills}", sSmall, Gold);
             });
@@ -451,7 +451,8 @@ namespace MidnightHour
                 "2.  Move over the ground: GREEN ghost = valid spot, RED = blocked.\n" +
                 "3.  LEFT-CLICK to place. The ring shows its range.\n" +
                 "4.  RIGHT-CLICK or Esc to stop placing.\n" +
-                $"Placing is free. The FIELD LIMIT here is {gm.FieldLimit}, and each Persona goes on once. Hover a tower + X to dismiss it.";
+                $"Placing costs its owner's SP. The FIELD LIMIT here is {gm.FieldLimit}, and each Persona goes on once. Hover a tower + X to dismiss it (50% SP back).\n" +
+                "SKILLS (in battle): Q / E / T or click a skill, then click the target. G = Persona Swap.";
         }
 
         string HelpControls(GameManager gm)
@@ -493,13 +494,14 @@ namespace MidnightHour
 
         // Tower bar layout (virtual 1080p): Makoto's Personas at the bottom (one or two rows),
         // the party row above them, and the start button above both.
-        const float BarBottom = 16f, MiniH = 80f, MiniGap = 8f, MiniMaxW = 180f, MiniPad = 22f;
+        const float BarBottom = 16f, MiniH = 80f, MiniGap = 8f, MiniMaxW = 190f, MiniPad = 48f; // pad leaves room for the cost
         const float PartyCardW = 330f, PartyCardH = 104f, PartyGap = 14f, RowLabelH = 24f;
+        const float SkillH = 34f, MakotoLabelH = 32f;
 
         struct BarLayout
         {
             public int members, makotoCount, perRow, rows;
-            public float miniW, makotoTop, partyY, startY;
+            public float miniW, makotoTop, partyY, skillY, startY;
         }
 
         /// <summary>
@@ -529,8 +531,9 @@ namespace MidnightHour
                 L.miniW = Mathf.Clamp((avail - (L.perRow - 1) * MiniGap) / L.perRow, minW, Mathf.Max(minW, MiniMaxW));
                 L.makotoTop = H - BarBottom - L.rows * MiniH - (L.rows - 1) * MiniGap;
             }
-            float above = L.makotoCount > 0 ? L.makotoTop - RowLabelH - 6f : L.makotoTop;
-            L.partyY = L.members > 0 ? above - PartyCardH : above;
+            float above = L.makotoCount > 0 ? L.makotoTop - MakotoLabelH - 6f : L.makotoTop;
+            L.skillY = L.members > 0 ? above - SkillH : above;
+            L.partyY = L.members > 0 ? L.skillY - 4f - PartyCardH : above;
             L.startY = (L.members > 0 ? L.partyY - RowLabelH : L.partyY) - 10f - 60f;
             return L;
         }
@@ -556,6 +559,7 @@ namespace MidnightHour
                     Text(label, $"Field limit reached ({gm.TowerCount}/{gm.FieldLimit}): press X on a tower to dismiss it", sTagRight,
                          new Color(1f, 0.45f, 0.45f));
             }
+            var skills = SkillSystem.Instance;
             for (int i = 0; i < L.members; i++)
             {
                 var d = gm.Towers[i];
@@ -564,11 +568,20 @@ namespace MidnightHour
                 bool placed = gm.IsOnField(d);
                 string body = $"{gm.MemberName(d.user)}  ·  {ElementInfo.Label(d.element)}  ·  {DefInfo.RoleLabel(d.role)}";
                 if (!placed)
-                    body += $"\nRate {gm.EffectiveFireRate(d):0.0#}/s  ·  Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " arc" : "")}  ·  H {d.height:0.0} m";
+                    body += $"\nPlace {d.placementCost} SP  ·  Rate {gm.EffectiveFireRate(d):0.0#}/s  ·  Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " arc" : "")}  ·  H {d.height:0.0} m";
                 if (Card(r, $"[{i + 1}] {d.displayName}", body, d.color, selected, TowerPlacer.CanPick(gm, i),
                          placed ? "ON FIELD" : null) && placer != null)
                     placer.Select(i);
+                DrawSP(gm, d.user, new Rect(r.xMax - 150f, r.y + 14f, 136f, 30f),
+                       !placed && !gm.CanAfford(d.user, d.placementCost));
                 if (r.Contains(mouse)) { hovered = d; hoveredRect = r; }
+
+                // The member's skill, right under their card.
+                if (skills != null)
+                {
+                    string key = i < SkillKeyLabels.Length ? SkillKeyLabels[i] : "";
+                    DrawSkillButton(gm, skills, d.user, new Rect(r.x, L.skillY, PartyCardW, SkillH), key);
+                }
             }
 
             // Makoto's rows: the Wild Card's Personas, key 4 cycles.
@@ -576,7 +589,18 @@ namespace MidnightHour
             {
                 float rowW = L.perRow * L.miniW + (L.perRow - 1) * MiniGap;
                 float mx0 = (W - rowW) * 0.5f;
-                RowLabel(new Rect(mx0, L.makotoTop - RowLabelH, rowW, RowLabelH), "MAKOTO  ·  WILD CARD   [4] cycle, or click", Gold);
+                Rect label = new Rect(mx0, L.makotoTop - MakotoLabelH - 2f, rowW, MakotoLabelH);
+                Block(label);
+                Text(new Rect(label.x, label.y + 6f, 330f, 22f), "MAKOTO  ·  WILD CARD   [4] cycle, or click", sMini, Gold);
+                bool anyAffordable = false;
+                for (int k = 0; k < L.makotoCount; k++)
+                {
+                    var md = gm.Towers[L.members + k];
+                    if (!gm.IsOnField(md) && gm.CanAfford(PartyMember.Makoto, md.placementCost)) anyAffordable = true;
+                }
+                DrawSP(gm, PartyMember.Makoto, new Rect(label.x + 340f, label.y + 2f, 150f, 28f), !anyAffordable);
+                if (skills != null)
+                    DrawSkillButton(gm, skills, PartyMember.Makoto, new Rect(label.xMax - 300f, label.y, 300f, MakotoLabelH - 2f), "G");
                 for (int k = 0; k < L.makotoCount; k++)
                 {
                     int i = L.members + k;
@@ -587,16 +611,91 @@ namespace MidnightHour
                     Rect r = new Rect(rx0 + col * (L.miniW + MiniGap), L.makotoTop + row * (MiniH + MiniGap), L.miniW, MiniH);
                     bool selected = placer != null && placer.Selected == i;
                     bool placed = gm.IsOnField(d);
+                    bool affordable = gm.CanAfford(PartyMember.Makoto, d.placementCost);
+                    // Persona Swap, step 2: pick the incoming Persona (any of his not on the field that he can afford).
+                    bool swapPick = skills != null && skills.Pending == PartyMember.Makoto && skills.SwapOut != null;
+                    bool interactive = swapPick ? !placed && affordable : TowerPlacer.CanPick(gm, i);
                     if (MiniCard(r, d.displayName, ElementInfo.Label(d.element), DefInfo.RoleLabel(d.role),
-                                 d.color, ElementInfo.GetColor(d.element), selected, TowerPlacer.CanPick(gm, i),
-                                 placed ? "ON FIELD" : null) && placer != null)
-                        placer.Select(i);
+                                 d.color, ElementInfo.GetColor(d.element), selected, interactive,
+                                 placed ? "ON FIELD" : null))
+                    {
+                        if (swapPick) skills.CompleteSwap(d);
+                        else if (placer != null) placer.Select(i);
+                    }
+                    Text(new Rect(r.x + 8, r.y + 10, r.width - 14, 22), $"{d.placementCost}", sTagRight,
+                         affordable || placed ? GameManager.SpBlue : new Color(1f, 0.45f, 0.45f));
                     if (r.Contains(mouse)) { hovered = d; hoveredRect = r; }
                 }
             }
 
             // The stats tooltip is information, not a highlight, so it shows even when the cards are disabled.
             if (hovered != null) DrawTowerTooltip(gm, hovered, hoveredRect);
+        }
+
+        static readonly string[] SkillKeyLabels = { "Q", "E", "T" };
+
+        /// <summary>One member's SP: "SP 45/100" with a bar. Red when they can't afford what they need.</summary>
+        void DrawSP(GameManager gm, PartyMember who, Rect r, bool short_)
+        {
+            int cur = gm.SP(who), max = Mathf.Max(1, gm.MaxSP(who));
+            Color c = short_ ? new Color(1f, 0.45f, 0.45f) : GameManager.SpBlue;
+            Text(new Rect(r.x, r.y, r.width, 18f), cur <= 0 ? $"SP 0/{max}  OUT" : $"SP {cur}/{max}", sTagRight, c);
+            Rect bar = new Rect(r.x, r.y + 20f, r.width, 6f);
+            Fill(bar, new Color(0f, 0f, 0f, 0.8f));
+            Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(cur / (float)max), bar.height), c);
+        }
+
+        /// <summary>A skill button: key, name, cost, and its state (ready, cooling down, why it can't be used).</summary>
+        void DrawSkillButton(GameManager gm, SkillSystem skills, PartyMember who, Rect r, string key)
+        {
+            var skill = skills.SkillOf(who);
+            if (skill == null) return;
+            Block(r);
+            string reason = skills.BlockReason(who);
+            bool pending = skills.Pending == who;
+            bool usable = reason == null || pending;
+            bool hover = usable && r.Contains(Event.current.mousePosition);
+            Color el = who == PartyMember.Makoto ? Gold : ElementInfo.GetColor(skill.element);
+            Fill(r, pending ? SelectedFill : hover ? HoverFill : Panel);
+            Fill(new Rect(r.x, r.y, 6, r.height), el);
+            float cd = skills.CooldownLeft(who);
+            if (cd > 0f && skill.cooldown > 0f)
+                Fill(new Rect(r.x + 6, r.yMax - 4, (r.width - 6) * (cd / skill.cooldown), 4), new Color(1f, 1f, 1f, 0.5f));
+            if (pending) Outline(r, 3f, White);
+            else if (hover) Outline(r, 2f, HoverOutline);
+            string cost = who == PartyMember.Makoto ? "cost = incoming" : $"{skill.cost} SP";
+            Text(new Rect(r.x + 14, r.y + 7, r.width - 20, 22), $"[{key}] {skill.displayName.ToUpperInvariant()}  ·  {cost}", sCardTitle, White);
+            string state = pending ? (who == PartyMember.Makoto
+                                          ? (skills.SwapOut == null ? "click a Persona" : "pick the new one")
+                                          : "click a target")
+                         : reason == null ? "READY" : ShortReason(reason);
+            Text(new Rect(r.x + 14, r.y + 8, r.width - 22, 20), state, sTagRight,
+                 pending ? White : reason == null ? TagGreen : Grey);
+            if (!usable) Fill(r, new Color(0f, 0f, 0f, 0.35f));
+            if (usable && GUI.Button(r, GUIContent.none, GUIStyle.none)) skills.Toggle(who);
+
+            // Hover: what it does, and the full reason it's unavailable.
+            if (r.Contains(Event.current.mousePosition))
+            {
+                string tip = skill.description + (reason != null && !pending ? $"\n{reason}." : "") +
+                             (skill.cooldown > 0f ? $"\nCooldown {skill.cooldown:0}s." : "");
+                float tw = Mathf.Max(r.width, 360f);
+                float th = sSmall.CalcHeight(new GUIContent(tip), tw - 24f) + 16f;
+                Rect tr = new Rect(Mathf.Clamp(r.x, 10f, W - tw - 10f), r.y - th - 6f, tw, th);
+                Fill(tr, new Color(0.02f, 0.02f, 0.03f, 0.97f));
+                Fill(new Rect(tr.x, tr.y, 6, tr.height), el);
+                Text(new Rect(tr.x + 14, tr.y + 8, tw - 24, th - 12), tip, sSmall, new Color(0.9f, 0.9f, 0.92f));
+            }
+        }
+
+        /// <summary>A short version of a skill's block reason that fits on its button.</summary>
+        static string ShortReason(string reason)
+        {
+            if (reason.StartsWith("Ready in ")) return reason.Substring(9);
+            if (reason.Contains("needs")) return "NO SP";
+            if (reason.Contains("on the field") || reason.Contains("Place one")) return "NOT PLACED";
+            if (reason.Contains("battle")) return "IN BATTLE";
+            return reason;
         }
 
         void RowLabel(Rect r, string text, Color c)
@@ -654,6 +753,20 @@ namespace MidnightHour
             var p = TowerPlacer.Instance;
             if (p == null) return;
             Vector2 m = Event.current.mousePosition;
+            var ss = SkillSystem.Instance;
+            if (ss != null && ss.IsTargeting)
+            {
+                var skill = ss.SkillOf(ss.Pending);
+                string hint;
+                if (skill.targeting == SkillTargeting.Swap)
+                    hint = ss.SwapOut == null ? "Persona Swap: click one of Makoto's Personas on the field"
+                                              : $"Swap out {ss.SwapOut.Def.displayName}: click the incoming Persona's card";
+                else if (skill.targeting == SkillTargeting.Shadow)
+                    hint = ss.HoveredShadow != null ? $"{skill.displayName}: click to strike {ss.HoveredShadow.Def.displayName}" : $"{skill.displayName}: point at a Shadow";
+                else hint = $"{skill.displayName}: click a spot ({skill.radius:0.#} m)";
+                Text(new Rect(m.x + 26, m.y + 14, 760, 30), hint + "   (right-click / Esc: cancel)", sBody, Gold);
+                return;
+            }
             if (p.Selected >= 0 && p.GhostVisible)
             {
                 string s = p.CurrentValid

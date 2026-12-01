@@ -26,6 +26,47 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #10 Individual SP and the skill system
+**Time spent:** _(fill in)_
+**Goal:** every party member has their own SP; placing and skills spend it; skills have buttons, targeting and cooldowns.
+
+### Done
+- **Pools:** `GameManager` keeps one SP pool per member and one for Makoto (`SP`, `MaxSP`, `CanAfford`, `SpendSP`, `GainSP`, `GainSPAll`). `MemberDef` has `startSP` / `maxSP` and a `skill`. `TowerDef.placementCost` is per Persona. Makoto's pool and the SP rules (`spPerWeakness`, `breatherTopUp`, `dismissRefund`) are on the GameBootstrap Inspector.
+- **Spending:** placing spends the owner's SP. If they can't afford it, the card is dimmed and the ghost says "Yukari needs 30 SP (has 12)". Skills spend their owner's SP.
+- **Gaining:**
+  - a weakness hit gives the tower's owner +3 SP, or the skill user's
+  - Thoth refills every party member and Makoto
+  - the stairs breather gives +30 each
+  - X refunds 50% of the placement cost
+  - **kills give nothing:** `spReward` and the wave `clearBonus` are removed
+- **No drain:** a placed Persona never leaves because of SP. If nobody can afford a placement when a floor starts, the banner "S.E.E.S. IS OUT OF SP!" shows (Fuuka voices it in #13).
+- **Retry floor** restores every pool to its value at the start of that floor's deploy phase and resets the cooldowns.
+- **Skill system** (the new `Skills/SkillSystem.cs` and `SkillEffects.cs`):
+  - click a skill button, or press Q / E / T (G for Makoto), then click the target
+  - area skills show a ring preview, Shadow skills highlight the Shadow under the cursor, and Self skills fire at once
+  - right-click or Esc cancels
+  - cooldowns tick in game time
+  - a skill needs its member's Persona on the field
+  - the test skill is an area blast in each member's element; #11 brings the real skills
+- **Persona Swap** works already: G, click one of Makoto's placed Personas, then the incoming card. It costs the incoming Persona's placement cost and has a 20 s cooldown.
+- **HUD:**
+  - each party card shows its SP bar (red when it can't afford what it needs) and its placement cost
+  - under each card there's a skill button (key, name, cost, READY / cooldown / NO SP / NOT PLACED), and hovering it shows the description
+  - Makoto's row shows his SP and the Persona Swap button, and his cards show their cost
+  - the status panel no longer has a single SP number
+- `ContentVersion` 7. README: the limited-towers row, an SP and skills A+ bullet, and the controls.
+
+### Problems & fixes
+- The skill button's status text could run into its label, so it shows short codes and the full reason appears on hover.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #11 the real signature skills
+
+---
+
 ## 2026-11-30: #9 Makoto's support Personas
 **Time spent:** _(fill in)_
 **Goal:** Sarasvati, Thoth and Lakshmi make the rest of the team better.

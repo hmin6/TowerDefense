@@ -35,6 +35,12 @@ namespace MidnightHour
     /// <summary>Normal Shadow, a floor finale (Arcane Turret, Sleeping Table), the final boss, or a treasure Shadow.</summary>
     public enum ShadowRank { Normal, FloorBoss, Boss, Treasure }
 
+    /// <summary>How a skill picks its target: a spot on the ground (area), one Shadow, the caster's own tower, or a tower to swap.</summary>
+    public enum SkillTargeting { Area, Shadow, Self, Swap }
+
+    /// <summary>What a skill does (STORY.md §2, §5). Area damage is the generic effect; the rest are the signature skills (#11).</summary>
+    public enum SkillEffect { AreaDamage, Magaru, Agilao, Mazio, Mabufu, OrgiaMode, Hama, Mudo, HeavyBlow, PersonaSwap }
+
     /// <summary>Readable names for the UI.</summary>
     public static class DefInfo
     {
@@ -107,6 +113,8 @@ namespace MidnightHour
         public PersonaSource source = PersonaSource.Own;
 
         [Header("Stats")]
+        [Tooltip("SP its owner spends to place it (each member's own SP; Makoto's Personas share his pool).")]
+        public int placementCost = 30;
         [Tooltip("Shots per second.")]
         public float fireRate = 1f;
 
@@ -228,6 +236,31 @@ namespace MidnightHour
         public float spPerSecond = 0f;
     }
 
+    /// <summary>A skill a party member triggers: click its button, then click the target (STORY.md §2).</summary>
+    [System.Serializable]
+    public class SkillDef
+    {
+        public string displayName = "Skill";
+        [TextArea(1, 3)] public string description = "";
+        [Tooltip("SP spent from the owner's own pool (STORY.md: 20-50).")]
+        public int cost = 30;
+        [Tooltip("Seconds of game time before it can be used again (STORY.md: 10-30).")]
+        public float cooldown = 15f;
+        public SkillTargeting targeting = SkillTargeting.Area;
+        public SkillEffect effect = SkillEffect.AreaDamage;
+        public Element element = Element.Almighty;
+        [Tooltip("Damage dealt to each Shadow hit.")]
+        public float power = 40f;
+        [Tooltip("Area radius (meters). For single-target skills, how close to the click a Shadow must be.")]
+        public float radius = 3f;
+        [Tooltip("Chance of the extra effect (stun, freeze, instant kill).")]
+        [Range(0f, 1f)] public float chance = 0f;
+        [Tooltip("Seconds the extra effect lasts (stun, freeze, curse, Orgia Mode).")]
+        public float duration = 0f;
+        [Tooltip("Strength of the extra effect: pushback meters, curse multiplier, fire-rate multiplier...")]
+        public float magnitude = 0f;
+    }
+
     /// <summary>A S.E.E.S. member who can join the party. Each places exactly one tower: their own Persona.</summary>
     [System.Serializable]
     public class MemberDef
@@ -236,6 +269,13 @@ namespace MidnightHour
         public string displayName = "Member";
         [Tooltip("This member's Persona: the one tower they can place. Its element, Arcana and role describe the member.")]
         public TowerDef persona = new TowerDef();
+
+        [Header("SP (their own pool)")]
+        [Tooltip("SP at the start of the climb.")]
+        public int startSP = 70;
+        public int maxSP = 100;
+        [Tooltip("Their signature skill. It needs their Persona on the field.")]
+        public SkillDef skill = new SkillDef();
     }
 
     /// <summary>All stats for one enemy (Shadow) type.</summary>
@@ -257,9 +297,8 @@ namespace MidnightHour
         public ShadowMovement movement = ShadowMovement.Ground;
         [Tooltip("Boss = can't be knocked down and gets the big health bar.")]
         public ShadowRank rank = ShadowRank.Normal;
-        [Tooltip("Immune to ailments (STORY.md: the Sleeping Table). Today that blocks slows; later ailments (#6, #11) should check it too.")]
+        [Tooltip("Immune to ailments (STORY.md: the Sleeping Table): slow, freeze, stun, curse and instant kill. Knockdowns still work.")]
         public bool blocksAilments = false;
-        public int spReward = 15;
 
         [Header("Placeholder look (ignored if modelPrefab is set)")]
         public PrimitiveType shape = PrimitiveType.Sphere;
@@ -330,8 +369,6 @@ namespace MidnightHour
     {
         [Tooltip("Only used in warnings and logs.")]
         public string title = "Wave";
-        [Tooltip("SP given when this wave is cleared.")]
-        public int clearBonus = 100;
         public List<SpawnGroup> groups = new List<SpawnGroup>();
     }
 
