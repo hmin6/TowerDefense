@@ -26,6 +26,42 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: Batch build complete (waiting for the student's test)
+**Time spent:** _(fill in)_
+**Goal:** build every remaining issue on `dev` in one go, then test the whole game once.
+
+### Done
+- Merged into `dev` (one PR per issue, each says "Closes #N"):
+  - #5 (PR #27), #22 (PR #28), #25 (PR #29)
+  - #6 (PR #30), #7 (PR #31), #8 (PR #32), #9 (PR #33)
+  - #10 (PR #34), #11 (PR #35)
+  - #12 (PR #36), #13 (PR #37), #14 (PR #38), #26 (PR #39), #15 (PR #40)
+  - #17 (PR #41, defaults only)
+- Skipped as asked: #16, #18, #20. #20 has a list of suggested CC0 / OFL assets in an issue comment.
+- Every PR compiled with **0 errors** against Unity 6000.6.7f1's DLLs (the same 5 CS0618 warnings as `main`). Nothing has been run in the Editor yet.
+- STORY.md: the student's defaults are marked "default, review after testing", and every other new call is in "Decisions to review".
+- `dev` has **not** been merged into `main`.
+
+### Problems & fixes
+- **New scripts need their `.meta` files committed after Unity imports them:**
+  - `Towers/RoleEffects.cs`, `Towers/FrostMine.cs`
+  - `Core/Zap.cs`, `Core/Tutorial.cs`
+  - `Skills/SkillSystem.cs`, `Skills/SkillEffects.cs` (and the `Skills` folder)
+  - `Enemies/BossAbilities.cs`
+  - `Data/FuukaLines.cs`, `Data/BondLines.cs`
+- `ContentVersion` is now 12. Opening `Main.unity` swaps the scene's saved lists for the current defaults once. Save the scene afterwards.
+
+### AI prompts that mattered
+- "New plan: build all remaining issues in one batch; I'll test once at the end."
+
+### Next
+- [ ] Test the whole game with the batch checklist, and paste any Console errors
+- [ ] Review STORY.md's "Decisions to review" (including the [CHECK] skills for Koromaru and Shinjiro)
+- [ ] Commit the `.meta` files, then merge `dev` into `main`
+- [ ] #16 requirement check, #18 README credits and screenshots, #20 assets
+
+---
+
 ## 2026-11-30: #17 Balance pass (defaults only)
 **Time spent:** _(fill in)_
 **Goal:** sensible default numbers before the first full playtest. Claude can't press Play, so this was a paper model, not a playtest.
