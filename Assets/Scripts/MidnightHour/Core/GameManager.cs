@@ -3,17 +3,15 @@ using UnityEngine;
 
 namespace MidnightHour
 {
-    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect }
-
-    /// <summary>Persona-style "Social Links". Nothing ranks them up any more; #14 replaces them with bonds.</summary>
-    public enum SocialLink { Magician, Empress, Chariot, Fool }
+    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect, Bond }
 
     /// <summary>
     /// Game rules and flow (STORY.md §2). S.E.E.S. climbs 6 sealed floors of Tartarus:
     ///
     ///   Briefing -> PartySelect (Makoto + 3) -> Scan (arrive: the stairs seal, Fuuka scans floor 1)
     ///     -> Planning (deploy) -> Battle (the floor's waves) -> SEAL BROKEN
-    ///     -> Scan (the stairs breather: Fuuka previews the next floor) -> PartySelect (swap members)
+    ///     -> Scan (the stairs breather: Fuuka previews the next floor) -> Bond (talk with a friend)
+    ///     -> PartySelect (swap members)
     ///     -> Planning (next floor, on its own layout, with an empty field) -> ...
     ///   Clearing floor 6 is a victory.
     ///
@@ -59,9 +57,13 @@ namespace MidnightHour
         [Tooltip("How many members join Makoto. STORY.md: 3. Keys 1-3 pick their Personas, so 3 is the maximum.")]
         [Range(1, 3)] public int partySize = 3;
 
-        [Header("Social Links (per rank; removed in #14)")]
-        public float rankDamageBonus = 0.25f;
-        public float rankFireRateBonus = 0.10f;
+        [Header("Bonds (STORY.md §2): per rank of the Persona's Arcana")]
+        [Tooltip("Damage bonus per bond rank (0.1 = +10%).")]
+        public float bondDamageBonus = 0.1f;
+        [Tooltip("Fire-rate bonus per bond rank (0.05 = +5%).")]
+        public float bondFireRateBonus = 0.05f;
+        [Tooltip("Highest rank a bond can reach (talking again keeps adding a rank until then).")]
+        public int maxBondRank = 5;
 
         [Header("All-Out Attack")]
         [Tooltip("Fraction of each Shadow's MAX HP dealt when every Shadow on the field is knocked down.")]
@@ -113,7 +115,7 @@ namespace MidnightHour
         {
             get
             {
-                return State == GameState.Briefing || State == GameState.PartySelect ||
+                return State == GameState.Briefing || State == GameState.PartySelect || State == GameState.Bond ||
                        State == GameState.Scan || State == GameState.Victory || State == GameState.GameOver;
             }
         }
@@ -155,7 +157,6 @@ namespace MidnightHour
             if (HUD.Instance != null && !string.IsNullOrEmpty(line)) HUD.Instance.Fuuka(line, interrupt);
         }
 
-        readonly int[] ranks = new int[4];
         // The members chosen to go with Makoto. Cleared on restart: starting over means choosing again.
         readonly List<PartyMember> party = new List<PartyMember>();
         WaveSpawner spawner;
@@ -231,6 +232,7 @@ namespace MidnightHour
                 else if (State == GameState.Planning) StartBattle();
                 else if (State == GameState.Scan) ContinueFromScan();
                 else if (State == GameState.PartySelect) ConfirmParty();
+                else if (State == GameState.Bond) ContinueFromBond();
                 else if (State == GameState.GameOver) RetryFloor();
             }
 
@@ -239,6 +241,13 @@ namespace MidnightHour
             {
                 for (int i = 0; i < PartyKeys.Length; i++)
                     if (InputCompat.Down(PartyKeys[i])) TogglePartyMember(i);
+            }
+
+            // Keys 1-4 pick who to talk to at the breather (the party, then Fuuka).
+            if (State == GameState.Bond && Time.frameCount != StateChangedFrame && BondPick < 0)
+            {
+                for (int i = 0; i < 4; i++)
+                    if (InputCompat.Down(PartyKeys[i])) ChooseBond(i);
             }
 
             if (InputCompat.Down(GameKey.Pause) && CanPlaceNow) TogglePause();
@@ -351,6 +360,8 @@ namespace MidnightHour
                 return;
             }
             ApplyFloorLayout();
+            // The Fool bond is S.E.E.S. as a whole: Orpheus grows a little with every floor cleared (STORY.md §2).
+            RaiseBond(Arcana.Fool);
             // The breather on the stairs: a small SP top-up for the party and Makoto (STORY.md default).
             if (breatherTopUp > 0) GainSPAll(breatherTopUp);
             ScanIsBreather = true;
@@ -363,7 +374,11 @@ namespace MidnightHour
         public void ContinueFromScan()
         {
             if (State != GameState.Scan) return;
-            if (ScanIsBreather) SetState(GameState.PartySelect);
+            if (ScanIsBreather)
+            {
+                BondPick = -1;
+                SetState(GameState.Bond); // a moment with a friend on the stairs, then the party screen
+            }
             else EnterFloor();
         }
 
@@ -470,7 +485,7 @@ namespace MidnightHour
         {
             ClearBoard();
 
-            for (int i = 0; i < ranks.Length; i++) ranks[i] = 0;
+            bondRanks.Clear();
             ResetSP();
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
             FloorIndex = 0;
@@ -745,29 +760,71 @@ namespace MidnightHour
             return null;
         }
 
-        // ------------------------------------------------------------ Social Links (no longer ranked; #14 removes them)
+        // ------------------------------------------------------------ Bonds (STORY.md §2)
+        // Talking with a party member at the breather raises the bond of their Persona's Arcana, which boosts their
+        // Persona AND Makoto's Personas of the same Arcana (matched by TowerDef.arcana, so Shinjiro's Hierophant
+        // boosts Castor, Thoth and Shiisaa). Fuuka is the Priestess (Sarasvati). Orpheus (Fool) grows every floor.
+        // Bonds never add tower slots: nothing raises the field limit.
 
-        public int Rank(SocialLink link) { return ranks[(int)link]; }
+        readonly Dictionary<Arcana, int> bondRanks = new Dictionary<Arcana, int>();
 
-        public static SocialLink? LinkFor(Element e)
+        public struct BondOption
         {
-            switch (e)
-            {
-                case Element.Fire: return SocialLink.Magician;
-                case Element.Ice: return SocialLink.Empress;
-                case Element.Elec: return SocialLink.Chariot;
-                default: return null;
-            }
+            public string name;
+            public Arcana arcana;
+            public PartyMember member; // None = Fuuka
         }
 
-        public int RankFor(Element e)
+        /// <summary>The breather pick currently showing its line (-1 = still choosing).</summary>
+        public int BondPick { get; private set; } = -1;
+
+        public int BondRank(Arcana a)
         {
-            var link = LinkFor(e);
-            return link.HasValue ? Rank(link.Value) : 0;
+            return bondRanks.TryGetValue(a, out int r) ? r : 0;
         }
 
-        public float EffectiveDamage(TowerDef d) { return d.damage * (1f + rankDamageBonus * RankFor(d.element)); }
-        public float EffectiveFireRate(TowerDef d) { return d.fireRate * (1f + rankFireRateBonus * RankFor(d.element)); }
+        void RaiseBond(Arcana a)
+        {
+            if (a == Arcana.None) return;
+            bondRanks[a] = Mathf.Min(Mathf.Max(1, maxBondRank), BondRank(a) + 1);
+        }
+
+        /// <summary>Who you can talk to at the breather: the current party (keys 1-3), then Fuuka (key 4).</summary>
+        public List<BondOption> BondOptions()
+        {
+            var list = new List<BondOption>();
+            foreach (var m in Members)
+                if (party.Contains(m.id) && m.persona != null)
+                    list.Add(new BondOption { name = m.displayName, arcana = m.persona.arcana, member = m.id });
+            list.Add(new BondOption { name = "Fuuka", arcana = Arcana.Priestess, member = PartyMember.None });
+            return list;
+        }
+
+        /// <summary>Every Persona a bond of this Arcana boosts (the member's own and Makoto's).</summary>
+        public List<TowerDef> BoostedBy(Arcana a)
+        {
+            var list = new List<TowerDef>();
+            foreach (var m in Members) if (m.persona != null && m.persona.arcana == a) list.Add(m.persona);
+            foreach (var p in MakotoPersonas) if (p.arcana == a) list.Add(p);
+            return list;
+        }
+
+        public void ChooseBond(int index)
+        {
+            var options = BondOptions();
+            if (State != GameState.Bond || BondPick >= 0 || index < 0 || index >= options.Count) return;
+            BondPick = index;
+            RaiseBond(options[index].arcana);
+        }
+
+        public void ContinueFromBond()
+        {
+            if (State != GameState.Bond || BondPick < 0) return;
+            SetState(GameState.PartySelect);
+        }
+
+        public float EffectiveDamage(TowerDef d) { return d.damage * (1f + bondDamageBonus * BondRank(d.arcana)); }
+        public float EffectiveFireRate(TowerDef d) { return d.fireRate * (1f + bondFireRateBonus * BondRank(d.arcana)); }
 
         // ------------------------------------------------------------ Thoth (SP battery)
 
