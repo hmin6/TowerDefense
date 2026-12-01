@@ -346,6 +346,7 @@ namespace MidnightHour
         {
             state = State.Dead;
             if (GameManager.Instance != null) GameManager.Instance.EnemyReachedGoal(this);
+            if (Def.rank == ShadowRank.Treasure) Flash.Spawn(AimPoint, Def.color, 1.5f, 0.4f); // it slips away
             Destroy(gameObject);
         }
     }

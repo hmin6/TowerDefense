@@ -26,6 +26,29 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #15 The Opulent Hand
+**Time spent:** _(fill in)_
+**Goal:** the optional treasure Shadow: rare, fast, runs for the exit, and gives everyone SP if you catch it.
+
+### Done
+- **Opulent Hand** (`DefaultContent.OpulentHand`, appended as Enemies[15], so no existing index moves): Treasure rank, Fast, 6.4 m/s, 140 HP, no weaknesses, a gold orb with four grasping fingers.
+- **Appearing:** `GameManager.opulentHandChance` (35%) is rolled at the start of each floor's battle. On a hit, the Hand appears 6-20 s in, but only while the floor's waves are still running. Banner "A TREASURE SHADOW!" and a Fuuka line.
+- **Caught:** +40 SP (`opulentHandSP`) to every party member and Makoto, with a banner and a Fuuka line.
+- **Escaped:** it runs the normal path, and reaching the end is **not** an overrun (`EnemyReachedGoal` checks the rank). Every other Shadow still ends the game (requirement C).
+- Both numbers are on the GameBootstrap Inspector. `ContentVersion` 11. README: an A+ bullet.
+
+### Problems & fixes
+- None.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #17 balance defaults
+- [ ] #20 asset suggestions
+
+---
+
 ## 2026-11-30: #26 Story intro and the Floor 1 tutorial
 **Time spent:** _(fill in)_
 **Goal:** a short story intro before the party screen, and a Floor 1 that teaches the game with Fuuka's lines.

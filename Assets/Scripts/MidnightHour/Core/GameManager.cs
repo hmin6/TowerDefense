@@ -65,6 +65,12 @@ namespace MidnightHour
         [Tooltip("Highest rank a bond can reach (talking again keeps adding a rank until then).")]
         public int maxBondRank = 5;
 
+        [Header("Opulent Hand (#15, optional)")]
+        [Tooltip("Chance per floor that the treasure Shadow shows up during the battle (0 = never).")]
+        [Range(0f, 1f)] public float opulentHandChance = 0.35f;
+        [Tooltip("SP every party member and Makoto get for defeating it.")]
+        public int opulentHandSP = 40;
+
         [Header("Story (#26)")]
         [Tooltip("Play Fuuka's story intro after the briefing.")]
         public bool playIntro = true;
@@ -220,6 +226,7 @@ namespace MidnightHour
             if (State == GameState.Battle)
             {
                 RegenerateSP(Time.deltaTime);
+                UpdateTreasure(Time.deltaTime);
                 CheckAllOutAttack();
                 if (WaveGapTimer > 0f)
                 {
@@ -345,6 +352,8 @@ namespace MidnightHour
             WaveInFloor = 0;
             WaveGapTimer = 0f;
             Banner("THE SHADOWS ARE COMING", DangerRed);
+            // The Opulent Hand (#15): a roll per floor; if it hits, it shows up at a random moment of the battle.
+            treasureTimer = Random.value < opulentHandChance && TreasureIndex() >= 0 ? Random.Range(6f, 20f) : -1f;
             if (FloorIndex == 0) Fuuka(FuukaLines.FirstBattle);
             BeginWave();
         }
@@ -395,6 +404,7 @@ namespace MidnightHour
             FloorIndex++;
             WaveInFloor = 0;
             WaveGapTimer = 0f;
+            treasureTimer = -1f;
             if (FloorIndex >= Floors.Count)
             {
                 SetState(GameState.Victory);
@@ -456,6 +466,13 @@ namespace MidnightHour
         public void EnemyReachedGoal(Enemy e)
         {
             if (State != GameState.Battle) return;
+            if (e != null && e.Def.rank == ShadowRank.Treasure)
+            {
+                // The treasure Shadow escaping is not the team being overrun (requirement C still holds for the rest).
+                Banner("THE OPULENT HAND ESCAPED", new Color(0.8f, 0.7f, 0.4f));
+                Fuuka(FuukaLines.TreasureEscaped, true);
+                return;
+            }
             if (spawner != null) spawner.Stop();
             SetState(GameState.GameOver);
             Banner("S.E.E.S. IS OVERRUN", DangerRed);
@@ -474,6 +491,12 @@ namespace MidnightHour
 
         public void OnEnemyKilled(Enemy e)
         {
+            if (e.Def.rank == ShadowRank.Treasure && opulentHandSP > 0)
+            {
+                GainSPAll(opulentHandSP);
+                Banner($"OPULENT HAND DEFEATED  +{opulentHandSP} SP", SealGold);
+                Fuuka(FuukaLines.TreasureCaught, true);
+            }
             if (e.Def.IsBoss)
             {
                 Banner("THE CHAINS SHATTER", SealGold);
@@ -881,6 +904,31 @@ namespace MidnightHour
             foreach (var t in Tower.All)
                 if (t != null && t.Def != null && t.Def.role == TowerRole.SpBattery && !t.IsChained)
                     GainSPAll(t.Def.roleStats.spPerSecond * dt);
+        }
+
+        // ------------------------------------------------------------ Opulent Hand (#15)
+
+        float treasureTimer = -1f;
+
+        /// <summary>The first treasure-rank Shadow in the Enemies list (the Opulent Hand), or -1.</summary>
+        int TreasureIndex()
+        {
+            for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].rank == ShadowRank.Treasure) return i;
+            return -1;
+        }
+
+        void UpdateTreasure(float dt)
+        {
+            if (treasureTimer < 0f) return;
+            treasureTimer -= dt;
+            if (treasureTimer > 0f) return;
+            treasureTimer = -1f;
+            int index = TreasureIndex();
+            // Only while the floor's waves are still coming, so it can't hold up a cleared floor on its own.
+            if (index < 0 || (spawner != null && spawner.Done && Enemy.AliveCount == 0)) return;
+            Factory.SpawnEnemy(Enemies[index], index);
+            Banner("A TREASURE SHADOW!", SealGold);
+            Fuuka(FuukaLines.TreasureAppears, true);
         }
 
         // ------------------------------------------------------------ All-Out Attack

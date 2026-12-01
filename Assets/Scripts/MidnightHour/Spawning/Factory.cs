@@ -155,6 +155,16 @@ namespace MidnightHour
                 VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(-0.5f, -0.6f, 0.15f), new Vector3(0.16f, 0.2f, 0.08f), lockGold, 0.6f, false, "Padlock");
                 VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.5f, 0.35f, -0.1f), new Vector3(0.16f, 0.2f, 0.08f), lockGold, 0.6f, false, "Padlock");
             }
+            else if (def.rank == ShadowRank.Treasure)
+            {
+                // The Opulent Hand: a gold orb with four grasping fingers.
+                for (int i = 0; i < 4; i++)
+                {
+                    var finger = VisualFactory.Prim(PrimitiveType.Capsule, root.transform, new Vector3(-0.3f + i * 0.2f, 0.55f, 0.1f),
+                                                    new Vector3(0.14f, 0.28f, 0.14f), new Color(1f, 0.85f, 0.35f), 0.8f);
+                    finger.transform.localRotation = Quaternion.Euler(-15f, 0f, (i - 1.5f) * 12f);
+                }
+            }
             else if (def.shape == PrimitiveType.Capsule)
             {
                 // Knight helmet crest.
