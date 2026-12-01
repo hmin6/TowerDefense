@@ -58,6 +58,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 - **Six sealed floors of Tartarus:** each floor holds several waves, and its seal breaks only when every wave is cleared. **Fuuka's scan**, generated from the floor's data, lists every Shadow coming with its weaknesses and resistances, on arrival and again at each **stairs breather** before the next floor. Floor 6 is the boss floor, and any floor can have its own path.
 - **Physics juice:** splash damage with `AddExplosionForce`, death shards, swept sphere-cast collisions (fast shots never tunnel), screen shake, trails and flashes.
 - **Quality of life:** game speed ×1/×2/×3, pause, restart without reloading the scene, camera pan and zoom, a range ring while placing, and health bars with weakness and slow indicators.
+- **Adaptive camera framing:** the camera solves for the position that fits each floor's whole path, spawn and goal inside the screen area the HUD leaves free, at any aspect ratio (16:9, 16:10, 4:3, 21:9, free aspect). It re-frames when the window is resized, the help overlay is toggled, the tower bar grows or the floor changes.
 - **Data-driven:** every tower, enemy and wave is editable in the Inspector, and any of them can take a custom model prefab.
 
 ---

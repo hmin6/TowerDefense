@@ -46,7 +46,7 @@ namespace MidnightHour
 
         Texture2D tex;
         GUIStyle sBody, sSmall, sHeader, sTitle, sTitleCenter, sCenter, sBanner, sFloat, sButton, sTiny;
-        GUIStyle sCardTitle, sMini, sTagRight;
+        GUIStyle sCardTitle, sMini, sMiniWrap, sTagRight;
         bool stylesBuilt;
 
         void Awake()
@@ -90,6 +90,59 @@ namespace MidnightHour
             bannerAge = 0f;
         }
 
+        // ------------------------------------------------------------ Free screen area (for the camera, #22)
+
+        // Two candidate areas the board can be framed in (virtual 1080p coords):
+        //   A = below every top panel (status and help), full width
+        //   B = below the status panel, left of the help panel
+        // Both end above the tower bar (and the strip above it for the start button).
+        Rect safeA = new Rect(0, 0, 1920, 1080), safeB = new Rect(0, 0, 1920, 1080);
+        float safeW = 1920f;
+
+        /// <summary>Changes whenever the free area changes (resize, help toggled, the tower bar grows), so the camera re-frames.</summary>
+        public int SafeAreaVersion { get; private set; }
+
+        /// <summary>The two candidate free areas as viewport rects (0-1, y up). The camera uses whichever shows the board largest.</summary>
+        public void GetSafeViewports(out Rect a, out Rect b)
+        {
+            a = ToViewport(safeA);
+            b = ToViewport(safeB);
+        }
+
+        Rect ToViewport(Rect g)
+        {
+            float w = Mathf.Max(1f, safeW);
+            return new Rect(g.x / w, 1f - g.yMax / H, g.width / w, g.height / H);
+        }
+
+        const float StatusBottom = 190f;
+
+        void UpdateSafeArea(GameManager gm)
+        {
+            float top = StatusBottom;
+            float bottom = gm.Towers.Count > 0 ? LayoutBar(gm).startY - 8f : H - 16f;
+            Rect help = HelpRect(gm);
+            float helpBottom = showHelp ? help.yMax + 8f : 0f;
+            float helpLeft = showHelp ? help.x - 8f : W;
+
+            float aTop = Mathf.Max(top, helpBottom);
+            Rect a = new Rect(0f, aTop, W, Mathf.Max(40f, bottom - aTop));
+            Rect b = new Rect(0f, top, Mathf.Max(80f, helpLeft), Mathf.Max(40f, bottom - top));
+            if (!Near(a, safeA) || !Near(b, safeB) || Mathf.Abs(W - safeW) > 0.5f)
+            {
+                safeA = a;
+                safeB = b;
+                safeW = W;
+                SafeAreaVersion++;
+            }
+        }
+
+        static bool Near(Rect p, Rect q)
+        {
+            return Mathf.Abs(p.x - q.x) < 1f && Mathf.Abs(p.y - q.y) < 1f &&
+                   Mathf.Abs(p.width - q.width) < 1f && Mathf.Abs(p.height - q.height) < 1f;
+        }
+
         /// <summary>True if the mouse is over a HUD panel (so clicks there don't place towers).</summary>
         public bool IsPointerOverHUD(Vector2 screenPos)
         {
@@ -116,6 +169,7 @@ namespace MidnightHour
 
             scale = Mathf.Max(0.1f, Screen.height / RefHeight);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+            if (Event.current.type == EventType.Layout) UpdateSafeArea(gm);
 
             Camera cam = Camera.main;
             if (cam != null && gm.State != GameState.Briefing)
@@ -130,7 +184,6 @@ namespace MidnightHour
             if (gm.CanPlaceNow)
             {
                 DrawTowerCards(gm);
-                DrawSidebar(gm);
                 if (showHelp) DrawHelp(gm);
                 DrawPlacementHint(gm);
             }
@@ -172,6 +225,7 @@ namespace MidnightHour
             sButton = new GUIStyle(sHeader) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
             sCardTitle = new GUIStyle(sBody) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
             sMini = new GUIStyle(sBody) { fontSize = 14, wordWrap = false, clipping = TextClipping.Clip };
+            sMiniWrap = new GUIStyle(sBody) { fontSize = 14 };
             sTagRight = new GUIStyle(sBody) { fontSize = 15, fontStyle = FontStyle.Bold, wordWrap = false, alignment = TextAnchor.UpperRight };
         }
 
@@ -382,47 +436,55 @@ namespace MidnightHour
             });
         }
 
-        void DrawSidebar(GameManager gm)
-        {
-            Rect r = new Rect(20, 200, 400, 300);
-            Block(r);
-            Fill(r, Panel);
-            Fill(new Rect(r.x, r.y, r.width, 5), Red);
-            Text(new Rect(r.x + 16, r.y + 12, r.width - 32, 32), "SOCIAL LINKS", sHeader, White);
-            string links =
-                $"Magician (Fire)   Rank {gm.Rank(SocialLink.Magician)}\n" +
-                $"Empress (Ice)     Rank {gm.Rank(SocialLink.Empress)}\n" +
-                $"Chariot (Elec)    Rank {gm.Rank(SocialLink.Chariot)}";
-            Text(new Rect(r.x + 16, r.y + 50, r.width - 32, 90), links, sSmall, Gold);
+        // Help overlay (requirement B: a text overlay explaining how to place towers), top-right.
+        // It also holds the control hints. Its size follows its text, so the camera can frame around it.
+        const float HelpW = 450f, HelpPad = 16f;
 
-            string toggles =
-                $"[P] Aim: {(gm.pathAwareAim ? "PATH-AWARE (predicts corners)" : "LINEAR LEAD (velocity)")}\n" +
-                $"[L] Aim lines: {(gm.showAimLines ? "ON" : "OFF")}\n" +
-                $"[F] Speed x{gm.GameSpeed}    [Space] Pause\n" +
-                "[WASD] Pan    [Scroll] Zoom    [H] Help";
-            Text(new Rect(r.x + 16, r.y + 150, r.width - 32, 100), toggles, sSmall, White);
-            Text(new Rect(r.x + 16, r.y + 248, r.width - 32, 50),
-                 "Hit a WEAKNESS to knock a Shadow DOWN.\nAll Shadows down = ALL-OUT ATTACK!", sSmall, new Color(1f, 0.55f, 0.55f));
+        string HelpBody(GameManager gm)
+        {
+            return
+                "1.  Pick a Persona: 1-3 for your party, 4 to cycle Makoto's, or click a card (hover it for stats).\n" +
+                "2.  Move over the ground: GREEN ghost = valid spot, RED = blocked.\n" +
+                "3.  LEFT-CLICK to place. The ring shows its range.\n" +
+                "4.  RIGHT-CLICK or Esc to stop placing.\n" +
+                $"Placing is free. The FIELD LIMIT here is {gm.FieldLimit}, and each Persona goes on once. Hover a tower + X to dismiss it.";
+        }
+
+        string HelpControls(GameManager gm)
+        {
+            return
+                $"[P] Aim: {(gm.pathAwareAim ? "PATH-AWARE" : "LINEAR LEAD")}    [L] Aim lines: {(gm.showAimLines ? "ON" : "OFF")}\n" +
+                $"[F] Speed x{gm.GameSpeed}    [Space] Pause    [WASD] Pan    [Scroll] Zoom\n" +
+                "WEAKNESS hit = DOWN.  All down = ALL-OUT ATTACK!";
+        }
+
+        Rect HelpRect(GameManager gm)
+        {
+            float inner = HelpW - 2f * HelpPad;
+            float h = HelpPad + 34f + sSmall.CalcHeight(new GUIContent(HelpBody(gm)), inner) + 10f +
+                      sMiniWrap.CalcHeight(new GUIContent(HelpControls(gm)), inner) + 8f + 24f + HelpPad;
+            return new Rect(W - HelpW - 16f, 16f, HelpW, h);
         }
 
         void DrawHelp(GameManager gm)
         {
-            const float w = 480f;
-            Rect r = new Rect(W - w - 20, 20, w, 350);
+            Rect r = HelpRect(gm);
+            float inner = r.width - 2f * HelpPad;
             Block(r);
             Fill(r, Panel);
             Fill(new Rect(r.x, r.y, r.width, 6), Red);
-            Text(new Rect(r.x + 18, r.y + 16, w - 36, 36), "HOW TO PLACE TOWERS", sHeader, White);
-            string body =
-                "1.  Pick a Persona: 1, 2 or 3 for your party members, 4 to cycle Makoto's Personas, " +
-                "or click a card at the bottom (hover a card for its stats).\n" +
-                "2.  Move the mouse over the ground. GREEN ghost = valid spot, RED = blocked.\n" +
-                "3.  LEFT-CLICK to place it. The ring shows its range.\n" +
-                "4.  RIGHT-CLICK or Esc to stop placing.\n\n" +
-                $"Placing is free, but the FIELD LIMIT is {gm.FieldLimit} towers, and it drops as you climb. " +
-                "Each Persona can be on the field once. Hover a tower and press X to dismiss it.";
-            Text(new Rect(r.x + 18, r.y + 60, w - 36, 240), body, sSmall, White);
-            Text(new Rect(r.x + 18, r.yMax - 36, w - 36, 28), "Shadow eye colour = its weakness.     [H] hide", sSmall, Gold);
+            float y = r.y + HelpPad;
+            Text(new Rect(r.x + HelpPad, y - 4f, inner, 34), "HOW TO PLACE TOWERS", sHeader, White);
+            y += 34f;
+            string body = HelpBody(gm);
+            float bh = sSmall.CalcHeight(new GUIContent(body), inner);
+            Text(new Rect(r.x + HelpPad, y, inner, bh), body, sSmall, White);
+            y += bh + 10f;
+            string controls = HelpControls(gm);
+            float ch = sMiniWrap.CalcHeight(new GUIContent(controls), inner);
+            Text(new Rect(r.x + HelpPad, y, inner, ch), controls, sMiniWrap, new Color(1f, 0.7f, 0.7f));
+            y += ch + 8f;
+            Text(new Rect(r.x + HelpPad, y, inner, 24), "Shadow eye colour = its weakness.     [H] hide", sMini, Gold);
         }
 
         // Tower bar layout (virtual 1080p): Makoto's Personas at the bottom (one or two rows),

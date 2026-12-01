@@ -33,6 +33,8 @@ namespace MidnightHour
         public List<Vector3> pathControlPoints = new List<Vector3>();
         public Vector2 boardHalfSize = new Vector2(20f, 13f);
         public float pathWidth = 2f;
+        [Tooltip("Extra ground kept in view around the path, spawn and goal when the camera frames a floor (meters).")]
+        public float frameMargin = 1.5f;
 
         [Header("Rules")]
         public int startingSP = 350;
@@ -180,6 +182,20 @@ namespace MidnightHour
                 BuildPathVisuals(path, layoutRoot);
                 BuildSpawnAndGoal(path, layoutRoot);
             }
+            if (CameraRig.Instance != null) CameraRig.Instance.SetFrameBounds(LayoutFrameBounds());
+        }
+
+        /// <summary>What the camera must keep on screen (#22): every path point, the spawn and the goal, plus a margin.</summary>
+        Bounds LayoutFrameBounds()
+        {
+            var pts = path.Points;
+            var b = new Bounds(pts.Count > 0 ? pts[0] : Vector3.zero, Vector3.zero);
+            foreach (var p in pts) b.Encapsulate(p);
+            b.Encapsulate(path.StartPoint + Vector3.up * 3f);     // spawn portal
+            b.Encapsulate(path.EndPoint + Vector3.up * 4f);       // the team's position
+            float m = pathWidth * 0.5f + frameMargin;
+            b.Expand(new Vector3(m * 2f, 0f, m * 2f));
+            return b;
         }
 
         static bool SamePoints(List<Vector3> a, List<Vector3> b)
@@ -198,17 +214,14 @@ namespace MidnightHour
                 cam = go.AddComponent<Camera>();
                 go.AddComponent<AudioListener>();
             }
+            // Placeholder pose; CameraRig frames the floor's whole layout once it's built (any aspect ratio).
             cam.transform.position = new Vector3(0f, 27f, -23f);
-            cam.transform.LookAt(new Vector3(0f, 0f, -1.5f));
+            cam.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
             cam.fieldOfView = 50f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = skyColor;
             cam.farClipPlane = 300f;
-            if (cam.GetComponent<CameraRig>() == null)
-            {
-                var rig = cam.gameObject.AddComponent<CameraRig>();
-                rig.focusBounds = boardHalfSize - new Vector2(2f, 1f);
-            }
+            if (cam.GetComponent<CameraRig>() == null) cam.gameObject.AddComponent<CameraRig>();
             return cam;
         }
 
