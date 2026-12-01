@@ -147,6 +147,12 @@ namespace MidnightHour
                 {
                     float spd = CurrentSpeed;
                     Distance += spd * dt;
+                    // The Opulent Hand slips away partway along the path, so it never reaches the team.
+                    if (Def.escapeAt > 0f && Distance >= path.TotalLength * Def.escapeAt)
+                    {
+                        Escape();
+                        return;
+                    }
                     if (Distance >= path.TotalLength)
                     {
                         ReachedGoal();
@@ -346,7 +352,16 @@ namespace MidnightHour
         {
             state = State.Dead;
             if (GameManager.Instance != null) GameManager.Instance.EnemyReachedGoal(this);
-            if (Def.rank == ShadowRank.Treasure) Flash.Spawn(AimPoint, Def.color, 1.5f, 0.4f); // it slips away
+            Destroy(gameObject);
+        }
+
+        /// <summary>A treasure Shadow gets away: a golden poof, and it's gone. No game over, no reward.</summary>
+        void Escape()
+        {
+            state = State.Dead;
+            Flash.Spawn(AimPoint, Def.color, 1.8f, 0.45f);
+            Flash.Spawn(AimPoint + Vector3.up * 0.6f, Color.white, 0.9f, 0.3f);
+            if (GameManager.Instance != null) GameManager.Instance.OnTreasureEscaped(this);
             Destroy(gameObject);
         }
     }

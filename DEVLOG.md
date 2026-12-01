@@ -26,6 +26,31 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-12-01: #16 Requirement check
+**Time spent:** _(fill in)_
+**Goal:** check every CSCI 381 / 780 requirement against the game, and fix what code can fix.
+
+### Done
+- **Housekeeping:** fast-forwarded `dev` to `main` after the #43 merge commit, so both point at `d8825c4`.
+- **`Docs/REQUIREMENTS.md`:** every requirement in the assignment's own wording (general, CSCI 780, and CSCI 381 for reference), where it lives in the code or game, and its status. The assignment PDF stays local (`/Docs/*.pdf` and `desktop.ini` are in `.gitignore`).
+- **P1, "the game ends when an enemy completes its path":** the Opulent Hand used to reach the end without ending the game. It now escapes at 75% of the path (`EnemyDef.escapeAt`, `Enemy.Escape`): a golden poof and Fuuka's "It's getting away!", with no game over and no reward. The treasure exception is gone from `EnemyReachedGoal`, so every Shadow that reaches the team ends the game.
+- **P2, enemy stats:** every type now has its own speed and its own HP. Death Twins 2.9 m/s, Magical Magus 3.1, Hakurou Musha 2.7, the Jailer 1.1, the Opulent Hand 150 HP. Fuuka's scan reads them from the data.
+- **Content upgrade v14 is targeted:** it only changes values still at their old defaults, and sets the Hand's `escapeAt`.
+- **Still open:** M1, non-basic assets (#20), the only unmet graded requirement. P3 / P4, README placeholders, screenshot and credits (#18).
+- README (enemy row, Opulent Hand bullet) and STORY.md (decisions list) updated.
+
+### Problems & fixes
+- The assignment PDF gives the due date as Tuesday, November 17, which has passed. Flagged to the student.
+
+### AI prompts that mattered
+- "Go through every CS381 and CS780 requirement from the assignment and make a table."
+
+### Next
+- [ ] Student tests this PR and merges it into `dev`
+- [ ] #20 non-basic assets (needed for the A grade), then #18
+
+---
+
 ## 2026-11-30: Fixes from the student's test of dev
 **Time spent:** _(fill in)_
 **Goal:** fix the HUD overlaps found in the first full test, add a way to reopen Fuuka's scan, and apply the student's decisions.

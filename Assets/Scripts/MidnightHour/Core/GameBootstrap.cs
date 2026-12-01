@@ -110,7 +110,9 @@ namespace MidnightHour
         //   v12 (#17): balance defaults (SP economy, Makoto's costs, Thoth, the Jailer's summons).
         //   v13: Shinjiro's skill renamed to Akasha Arts; Mudo confirmed. A targeted fix, NOT a reset: from v12 on,
         //        the student may have tuned values in the Inspector, so later steps must only touch what changed.
-        const int ContentVersion = 13;
+        //   v14 (#16): the Opulent Hand escapes at 75% of the path; shared speeds / HP nudged apart (targeted: only
+        //        values still at their old defaults change).
+        const int ContentVersion = 14;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -149,6 +151,26 @@ namespace MidnightHour
                         m.skill.displayName = def.skill.displayName;
                         m.skill.description = def.skill.description;
                     }
+                }
+            }
+            if (contentVersion < 14 && enemies != null)
+            {
+                // name -> (old speed, old HP): only values nobody has tuned yet are moved to the new defaults.
+                var old = new Dictionary<string, Vector2>
+                {
+                    { "Death Twins", new Vector2(2.8f, 130f) }, { "Magical Magus", new Vector2(3.0f, 120f) },
+                    { "Hakurou Musha", new Vector2(2.6f, 420f) }, { "The Jailer", new Vector2(1.0f, 3200f) },
+                    { "Opulent Hand", new Vector2(6.4f, 140f) },
+                };
+                var fresh = DefaultContent.Enemies();
+                foreach (var en in enemies)
+                {
+                    if (en == null || !old.TryGetValue(en.displayName, out Vector2 was)) continue;
+                    var now = fresh.Find(f => f.displayName == en.displayName);
+                    if (now == null) continue;
+                    if (Mathf.Approximately(en.speed, was.x)) en.speed = now.speed;
+                    if (Mathf.Approximately(en.maxHP, was.y)) en.maxHP = now.maxHP;
+                    if (en.rank == ShadowRank.Treasure && en.escapeAt <= 0f) en.escapeAt = now.escapeAt;
                 }
             }
             contentVersion = ContentVersion;
