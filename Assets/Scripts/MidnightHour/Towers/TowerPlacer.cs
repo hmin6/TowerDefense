@@ -118,8 +118,8 @@ namespace MidnightHour
                 return;
             }
 
-            // While a skill waits for its target, the mouse belongs to the skill.
-            if (SkillSystem.Instance != null && SkillSystem.Instance.IsTargeting)
+            // While a skill waits for its target (or Fuuka's scan is open), the mouse isn't for placing.
+            if (gm.ScanOpen || (SkillSystem.Instance != null && SkillSystem.Instance.IsTargeting))
             {
                 if (Selected >= 0) Cancel();
                 ring.enabled = false;

@@ -108,7 +108,9 @@ namespace MidnightHour
         //   v10 (#13): Tartarus floor numbers and Fuuka's arrival lines; the gold-black sky.
         //   v11 (#15): the Opulent Hand (appended to the Enemies list).
         //   v12 (#17): balance defaults (SP economy, Makoto's costs, Thoth, the Jailer's summons).
-        const int ContentVersion = 12;
+        //   v13: Shinjiro's skill renamed to Akasha Arts; Mudo confirmed. A targeted fix, NOT a reset: from v12 on,
+        //        the student may have tuned values in the Inspector, so later steps must only touch what changed.
+        const int ContentVersion = 13;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -131,9 +133,24 @@ namespace MidnightHour
                 makotoMaxSP = DefaultContent.MakotoMaxSP;
                 spPerWeakness = 4f;
                 breatherTopUp = 40;
+                ResetContent(); // up to v12 nothing had been tuned yet, so a full reset was safe
+                personaSwap = DefaultContent.PersonaSwap();
             }
-            ResetContent();
-            personaSwap = DefaultContent.PersonaSwap();
+            if (contentVersion < 13 && members != null)
+            {
+                var fresh = DefaultContent.Members();
+                foreach (var m in members)
+                {
+                    if (m == null || m.skill == null) continue;
+                    var def = fresh.Find(f => f.id == m.id);
+                    if (def == null) continue;
+                    if (m.id == PartyMember.Shinjiro || m.id == PartyMember.Koromaru)
+                    {
+                        m.skill.displayName = def.skill.displayName;
+                        m.skill.description = def.skill.description;
+                    }
+                }
+            }
             contentVersion = ContentVersion;
         }
 

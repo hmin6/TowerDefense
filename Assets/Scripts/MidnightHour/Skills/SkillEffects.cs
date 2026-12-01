@@ -56,8 +56,8 @@ namespace MidnightHour
                         if (e.IsAlive) e.ApplyCurse(skill.magnitude, skill.duration);
                     return true;
 
-                case SkillEffect.HeavyBlow:
-                    // Shinjiro: a crushing Strike slam. Double damage to heavy Shadows, and it throws them.
+                case SkillEffect.AkashaArts:
+                    // Shinjiro's Akasha Arts: a crushing Strike slam. Double damage to heavy Shadows, and it throws them.
                     var heavy = new SkillDef
                     {
                         displayName = skill.displayName, element = skill.element, power = skill.power, radius = skill.radius,

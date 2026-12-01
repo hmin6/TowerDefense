@@ -86,7 +86,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
   | Aigis | Orgia Mode | Palladion fires 3× faster for 6 s, then overheats for 3 s |
   | Ken | Hama | Light area damage, with a 35% instant-kill chance on normal Shadows |
   | Koromaru | Mudo | Curses every Shadow in an area: +50% damage taken for 6 s |
-  | Shinjiro | Heavy Blow | A Strike slam that deals double damage to heavy Shadows and throws them |
+  | Shinjiro | Akasha Arts | A Strike slam that deals double damage to heavy Shadows and throws them |
   | Makoto | Persona Swap | Swaps a placed Persona for another of his in the same spot |
 
   Stun and freeze hold a Shadow in place, so towers lead it at zero velocity. The final boss shrugs them off, and the Sleeping Table blocks every ailment.
@@ -96,7 +96,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 - **Six sealed floors of Tartarus, each with its own Tziah I layout:** gold, palace-like corridors (gilded railings and pillars along every corridor, a colonnade around the hall, a dark arch where the Shadows enter, and the team's holdout in front of the chained, sealed stairs). Towers don't carry over, so every floor is redeployed from scratch. Each floor holds several waves, and its seal breaks only when every wave is cleared. **Fuuka's scan**, generated from the floor's data, lists every Shadow coming with its weaknesses and resistances, on arrival and again at each **stairs breather** before the next floor. Floor 6 is the boss floor.
 - **Story intro and a guided Floor 1:** after the briefing, Fuuka explains what happened over a few pages (Enter for the next one, Esc to skip). On Floor 1 she then teaches the game as it happens: how to deploy (and the field limit), SP costs after the first placement, the first Shadow's weakness (eye colour), the first knockdown (ONE MORE and All-Out Attacks) and the first skill that's ready. The two important prompts briefly slow the game down. Each prompt shows once, so it doesn't replay after Retry floor, and the tutorial can be switched off on the party screen or in the Inspector.
 - **The Opulent Hand (treasure Shadow):** each floor has a 35% chance that this rare gold Shadow appears mid-battle and runs for the exit at 6.4 m/s. It has no weaknesses and can't be executed. Defeat it and every party member and Makoto get +40 SP. If it escapes, it just leaves: that **doesn't** count as S.E.E.S. being overrun (any other Shadow reaching the team still ends the game).
-- **Fuuka, the navigator:** her line box sits in a strip above the party row, so it never covers the board. She speaks on each floor's arrival (its own line), calls out the scanned weaknesses, warns when a floor boss comes (naming its weaknesses) and when S.E.E.S. is out of SP, and reacts to the seal breaking, the Jailer, defeat, a retry and victory. Floors show their Tartarus number (116F to 138F).
+- **Fuuka, the navigator:** her line box sits in a strip above the party row, so it never covers the board. She speaks on each floor's arrival (its own line), calls out the scanned weaknesses, warns when a floor boss comes (naming its weaknesses) and when S.E.E.S. is out of SP, and reacts to the seal breaking, the Jailer, defeat, a retry and victory. Floors show their Tartarus number (116F to 138F). Her scan of the current floor can be reopened any time during deploy or battle (Tab, or the SCAN button), and the game waits while it's open.
 - **Physics juice:** splash damage with `AddExplosionForce`, death shards, swept sphere-cast collisions (fast shots never tunnel), screen shake, trails and flashes.
 - **Quality of life:** game speed ×1/×2/×3, pause, restart without reloading the scene, camera pan and zoom, a range ring while placing, and health bars with weakness and slow indicators.
 - **Adaptive camera framing:** the camera solves for the position that fits each floor's whole path, spawn and goal inside the screen area the HUD leaves free, at any aspect ratio (16:9, 16:10, 4:3, 21:9, free aspect). It re-frames when the window is resized, the help overlay is toggled, the tower bar grows or the floor changes.
@@ -124,6 +124,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 | **P** | Toggle aim mode: linear lead ↔ path-aware |
 | **L** | Toggle aim lines (shows predicted intercept points) |
 | **H** | Toggle the help overlay |
+| **Tab** or click SCAN | Reopen Fuuka's scan of the current floor (deploy and battle; the game waits while it's open) |
 | **WASD / Arrows**, **Scroll** | Pan / zoom camera |
 | **R** | **Retreat**: restart the climb from Floor 1 (when paused, after losing, or after winning) |
 

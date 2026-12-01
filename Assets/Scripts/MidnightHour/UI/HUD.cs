@@ -46,7 +46,7 @@ namespace MidnightHour
 
         Texture2D tex;
         GUIStyle sBody, sSmall, sHeader, sTitle, sTitleCenter, sCenter, sBanner, sFloat, sButton, sTiny;
-        GUIStyle sCardTitle, sMini, sMiniWrap, sTagRight;
+        GUIStyle sCardTitle, sMini, sMiniWrap, sTagRight, sHint;
         bool stylesBuilt;
 
         void Awake()
@@ -192,7 +192,7 @@ namespace MidnightHour
         public bool IsPointerOverHUD(Vector2 screenPos)
         {
             var gm = GameManager.Instance;
-            if (gm != null && gm.IsModalState) return true;
+            if (gm != null && (gm.IsModalState || gm.ScanOpen)) return true;
             Vector2 g = new Vector2(screenPos.x / scale, (Screen.height - screenPos.y) / scale);
             for (int i = 0; i < blockers.Count; i++)
                 if (blockers[i].Contains(g)) return true;
@@ -233,6 +233,7 @@ namespace MidnightHour
                 DrawPlacementHint(gm);
             }
             if (gm.State == GameState.Planning) DrawStartButton(gm);
+            if (gm.CanPlaceNow && gm.Towers.Count > 0) DrawScanButton(gm);
 
             DrawBanner();
 
@@ -247,6 +248,7 @@ namespace MidnightHour
                 case GameState.GameOver: DrawEnd(gm, false); break;
             }
 
+            if (gm.ScanOpen) DrawScanOverlay(gm);
             if (gm.State != GameState.Briefing && gm.State != GameState.Intro) DrawFuuka(gm);
 
             if (gm.IsPaused)
@@ -274,6 +276,7 @@ namespace MidnightHour
             sCardTitle = new GUIStyle(sBody) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
             sMini = new GUIStyle(sBody) { fontSize = 14, wordWrap = false, clipping = TextClipping.Clip };
             sMiniWrap = new GUIStyle(sBody) { fontSize = 14 };
+            sHint = new GUIStyle(sBody) { wordWrap = false };
             sTagRight = new GUIStyle(sBody) { fontSize = 15, fontStyle = FontStyle.Bold, wordWrap = false, alignment = TextAnchor.UpperRight };
         }
 
@@ -533,6 +536,7 @@ namespace MidnightHour
             return
                 $"[P] Aim: {(gm.pathAwareAim ? "PATH-AWARE" : "LINEAR LEAD")}    [L] Aim lines: {(gm.showAimLines ? "ON" : "OFF")}\n" +
                 $"[F] Speed x{gm.GameSpeed}    [Space] Pause    [WASD] Pan    [Scroll] Zoom\n" +
+                "[Tab] Fuuka's scan of this floor (the game waits)\n" +
                 "WEAKNESS hit = DOWN.  All down = ALL-OUT ATTACK!";
         }
 
@@ -568,8 +572,8 @@ namespace MidnightHour
         // Tower bar layout (virtual 1080p): Makoto's Personas at the bottom (one or two rows),
         // the party row above them, and the start button above both.
         const float BarBottom = 16f, MiniH = 80f, MiniGap = 8f, MiniMaxW = 190f, MiniPad = 48f; // pad leaves room for the cost
-        const float PartyCardW = 330f, PartyCardH = 104f, PartyGap = 14f, RowLabelH = 24f;
-        const float SkillH = 34f, MakotoLabelH = 32f, FuukaStripH = 76f;
+        const float PartyCardW = 360f, PartyCardH = 122f, PartyGap = 14f, RowLabelH = 24f;
+        const float SkillH = 46f, MakotoLabelH = 50f, FuukaStripH = 76f;
 
         struct BarLayout
         {
@@ -639,14 +643,15 @@ namespace MidnightHour
                 Rect r = new Rect(px0 + i * (PartyCardW + PartyGap), L.partyY, PartyCardW, PartyCardH);
                 bool selected = placer != null && placer.Selected == i;
                 bool placed = gm.IsOnField(d);
-                string body = $"{gm.MemberName(d.user)}  ·  {ElementInfo.Label(d.element)}  ·  {DefInfo.RoleLabel(d.role)}";
-                if (!placed)
-                    body += $"\nPlace {d.placementCost} SP  ·  Rate {gm.EffectiveFireRate(d):0.0#}/s  ·  Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " arc" : "")}  ·  H {d.height:0.0} m";
-                if (Card(r, $"[{i + 1}] {d.displayName}", body, d.color, selected, TowerPlacer.CanPick(gm, i),
-                         placed ? "ON FIELD" : null) && placer != null)
+                bool affordable = gm.CanAfford(d.user, d.placementCost);
+                string lineA = $"{gm.MemberName(d.user)}  ·  {ElementInfo.Label(d.element)}  ·  {DefInfo.RoleLabel(d.role)}";
+                string lineB = $"Rate {gm.EffectiveFireRate(d):0.0#}/s  ·  Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " arc" : "")}  ·  H {d.height:0.0} m";
+                string bottom = placed ? "ON FIELD" : $"Place {d.placementCost} SP";
+                Color bottomColor = placed ? TagGreen : affordable ? GameManager.SpBlue : new Color(1f, 0.45f, 0.45f);
+                if (PartyCard(r, $"[{i + 1}] {d.displayName}", lineA, lineB, bottom, bottomColor, d.color, selected,
+                              TowerPlacer.CanPick(gm, i)) && placer != null)
                     placer.Select(i);
-                DrawSP(gm, d.user, new Rect(r.xMax - 150f, r.y + 14f, 136f, 30f),
-                       !placed && !gm.CanAfford(d.user, d.placementCost));
+                DrawSP(gm, d.user, new Rect(r.xMax - 164f, r.yMax - 34f, 150f, 28f), !placed && !affordable);
                 if (r.Contains(mouse)) { hovered = d; hoveredRect = r; }
 
                 // The member's skill, right under their card.
@@ -662,18 +667,23 @@ namespace MidnightHour
             {
                 float rowW = L.perRow * L.miniW + (L.perRow - 1) * MiniGap;
                 float mx0 = (W - rowW) * 0.5f;
-                Rect label = new Rect(mx0, L.makotoTop - MakotoLabelH - 2f, rowW, MakotoLabelH);
+                const string makotoTitle = "MAKOTO  ·  WILD CARD   [4] cycle, or click";
+                float titleW = sMini.CalcSize(new GUIContent(makotoTitle)).x;
+                const float spW = 150f, swapW = 300f;
+                float need = titleW + 16f + spW + 16f + swapW;
+                float labelW = Mathf.Min(W - 32f, Mathf.Max(rowW, need));
+                Rect label = new Rect((W - labelW) * 0.5f, L.makotoTop - MakotoLabelH - 2f, labelW, MakotoLabelH);
                 Block(label);
-                Text(new Rect(label.x, label.y + 6f, 330f, 22f), "MAKOTO  ·  WILD CARD   [4] cycle, or click", sMini, Gold);
+                Text(new Rect(label.x, label.y + 14f, titleW + 4f, 22f), makotoTitle, sMini, Gold);
                 bool anyAffordable = false;
                 for (int k = 0; k < L.makotoCount; k++)
                 {
                     var md = gm.Towers[L.members + k];
                     if (!gm.IsOnField(md) && gm.CanAfford(PartyMember.Makoto, md.placementCost)) anyAffordable = true;
                 }
-                DrawSP(gm, PartyMember.Makoto, new Rect(label.x + 340f, label.y + 2f, 150f, 28f), !anyAffordable);
+                DrawSP(gm, PartyMember.Makoto, new Rect(label.x + titleW + 16f, label.y + 10f, spW, 28f), !anyAffordable);
                 if (skills != null)
-                    DrawSkillButton(gm, skills, PartyMember.Makoto, new Rect(label.xMax - 300f, label.y, 300f, MakotoLabelH - 2f), "G");
+                    DrawSkillButton(gm, skills, PartyMember.Makoto, new Rect(label.xMax - swapW, label.y + 2f, swapW, SkillH), "G");
                 for (int k = 0; k < L.makotoCount; k++)
                 {
                     int i = L.members + k;
@@ -736,13 +746,16 @@ namespace MidnightHour
                 Fill(new Rect(r.x + 6, r.yMax - 4, (r.width - 6) * (cd / skill.cooldown), 4), new Color(1f, 1f, 1f, 0.5f));
             if (pending) Outline(r, 3f, White);
             else if (hover) Outline(r, 2f, HoverOutline);
-            string cost = who == PartyMember.Makoto ? "cost = incoming" : $"{skill.cost} SP";
-            Text(new Rect(r.x + 14, r.y + 7, r.width - 20, 22), $"[{key}] {skill.displayName.ToUpperInvariant()}  ·  {cost}", sCardTitle, White);
+            // Two lines, so nothing shares space: the name, then the cost (left) and the state (right).
+            string cost = who == PartyMember.Makoto ? "cost: new Persona" : $"{skill.cost} SP";
+            Text(new Rect(r.x + 14, r.y + 3, r.width - 20, 22), $"[{key}] {skill.displayName.ToUpperInvariant()}", sCardTitle, White);
             string state = pending ? (who == PartyMember.Makoto
-                                          ? (skills.SwapOut == null ? "click a Persona" : "pick the new one")
-                                          : "click a target")
+                                          ? (skills.SwapOut == null ? "PICK ON FIELD" : "PICK A CARD")
+                                          : "AIMING")
                          : reason == null ? "READY" : ShortReason(reason);
-            Text(new Rect(r.x + 14, r.y + 8, r.width - 22, 20), state, sTagRight,
+            float stateW = sTagRight.CalcSize(new GUIContent(state)).x;
+            Text(new Rect(r.x + 14, r.y + 24, Mathf.Max(20f, r.width - 36f - stateW), 18), cost, sMini, GameManager.SpBlue);
+            Text(new Rect(r.xMax - 10f - stateW - 4f, r.y + 23, stateW + 4f, 18), state, sTagRight,
                  pending ? White : reason == null ? TagGreen : Grey);
             if (!usable) Fill(r, new Color(0f, 0f, 0f, 0.35f));
             if (usable && GUI.Button(r, GUIContent.none, GUIStyle.none)) skills.Toggle(who);
@@ -768,7 +781,28 @@ namespace MidnightHour
             if (reason.Contains("needs")) return "NO SP";
             if (reason.Contains("on the field") || reason.Contains("Place one")) return "NOT PLACED";
             if (reason.Contains("battle")) return "IN BATTLE";
-            return reason;
+            return "UNAVAILABLE"; // the full reason is on hover
+        }
+
+        /// <summary>
+        /// A party member's card: title, member / element / role, the three requirement-B stats, and a bottom row
+        /// with the placement cost (or ON FIELD) on the left. Their SP readout goes on the right of that bottom row.
+        /// </summary>
+        bool PartyCard(Rect r, string title, string lineA, string lineB, string bottom, Color bottomColor, Color accent,
+                       bool selected, bool interactive)
+        {
+            Block(r);
+            bool hover = interactive && r.Contains(Event.current.mousePosition);
+            Fill(r, selected ? SelectedFill : hover ? HoverFill : Panel);
+            Fill(new Rect(r.x, r.y, 10, r.height), accent);
+            if (selected) Outline(r, 4f, White);
+            else if (hover) Outline(r, 2f, HoverOutline);
+            Text(new Rect(r.x + 24, r.y + 8, r.width - 34, 34), title, sHeader, White);
+            Text(new Rect(r.x + 24, r.y + 44, r.width - 34, 20), lineA, sMini, selected ? White : new Color(0.88f, 0.88f, 0.9f));
+            Text(new Rect(r.x + 24, r.y + 64, r.width - 34, 20), lineB, sMini, selected ? White : Grey);
+            if (!interactive) Fill(r, DisabledVeil);
+            Text(new Rect(r.x + 24, r.yMax - 30, r.width - 200f, 22), bottom, sCardTitle, bottomColor);
+            return interactive && GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
         void RowLabel(Rect r, string text, Color c)
@@ -838,7 +872,13 @@ namespace MidnightHour
                 else if (skill.targeting == SkillTargeting.Shadow)
                     hint = ss.HoveredShadow != null ? $"{skill.displayName}: click to strike {ss.HoveredShadow.Def.displayName}" : $"{skill.displayName}: point at a Shadow";
                 else hint = $"{skill.displayName}: click a spot ({skill.radius:0.#} m)";
-                Text(new Rect(m.x + 26, m.y + 14, 760, 30), hint + "   (right-click / Esc: cancel)", sBody, Gold);
+                // Skills are battle-only, so the start button's place in the strip is free: the instruction lives there.
+                Rect panel = new Rect(W - StartW - 24f, LayoutBar(gm).startY + 4f, StartW, FuukaStripH - 8f);
+                Block(panel);
+                Fill(panel, new Color(0.08f, 0.06f, 0.02f, 0.92f));
+                Fill(new Rect(panel.x, panel.y, 6, panel.height), Gold);
+                Text(new Rect(panel.x + 16, panel.y + 6, panel.width - 24, panel.height - 10),
+                     hint + "\nRight-click / Esc: cancel", sSmall, Gold);
                 return;
             }
             if (p.Selected >= 0 && p.GhostVisible)
@@ -846,18 +886,48 @@ namespace MidnightHour
                 string s = p.CurrentValid
                     ? $"Left-click: place {gm.Towers[p.Selected].displayName}   (right-click to cancel)"
                     : p.InvalidReason;
-                Text(new Rect(m.x + 26, m.y + 14, 640, 30), s, sBody,
-                     p.CurrentValid ? new Color(0.55f, 1f, 0.65f) : new Color(1f, 0.45f, 0.45f));
+                CursorHint(m, s, p.CurrentValid ? new Color(0.55f, 1f, 0.65f) : new Color(1f, 0.45f, 0.45f));
             }
             else if (p.HoveredTower != null)
             {
                 var t = p.HoveredTower;
-                Text(new Rect(m.x + 26, m.y + 14, 640, 30),
-                     $"{t.Def.displayName}  -  X: dismiss (frees a slot; it can be placed again)", sBody, White);
+                CursorHint(m, $"{t.Def.displayName}  -  X: dismiss (50% SP back; it can be placed again)", White);
             }
         }
 
-        const float StartW = 470f;
+        /// <summary>
+        /// A one-line hint next to the cursor. It flips left at the right edge and above the cursor if it would
+        /// land on a HUD panel, so it never covers the tower bar or the help overlay.
+        /// </summary>
+        void CursorHint(Vector2 m, string text, Color c)
+        {
+            Vector2 size = sHint.CalcSize(new GUIContent(text));
+            Rect r = new Rect(m.x + 26f, m.y + 14f, size.x + 4f, size.y + 2f);
+            if (r.xMax > W - 8f) r.x = Mathf.Max(8f, m.x - 26f - r.width);
+            foreach (var b in blockers)
+                if (b.Overlaps(r)) { r.y = m.y - 14f - r.height; break; }
+            Text(r, text, sHint, c);
+        }
+
+        const float StartW = 470f, ScanBtnW = 210f;
+
+        /// <summary>FUUKA'S SCAN [Tab]: reopens the scan of the current floor (deploy and battle), between Fuuka's box and the start button.</summary>
+        void DrawScanButton(GameManager gm)
+        {
+            Rect r = new Rect(W - StartW - 24f - 16f - ScanBtnW, LayoutBar(gm).startY + 8f, ScanBtnW, 60f);
+            if (Button(r, "SCAN  [Tab]", new Color(0.1f, 0.4f, 0.38f), White)) gm.ToggleScan();
+        }
+
+        /// <summary>Fuuka's scan of the current floor, reopened mid-floor. The game waits while it's open.</summary>
+        void DrawScanOverlay(GameManager gm)
+        {
+            Dim();
+            Text(new Rect(0f, 120f, W, 60f), "FUUKA'S SCAN", sBanner, FuukaTeal);
+            Rect panel = DrawScanPanel(gm, gm.FloorIndex, 200f);
+            Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
+            if (Button(btn, "BACK TO THE FIGHT   [Tab]", Red, White)) gm.ToggleScan();
+            Text(new Rect(0f, btn.yMax + 16f, W, 30f), "The game waits while the scan is open.   Tab, Esc or Enter closes it.", sCenter, Grey);
+        }
 
         void DrawStartButton(GameManager gm)
         {
@@ -881,7 +951,7 @@ namespace MidnightHour
             if (gm.CanPlaceNow && gm.Towers.Count > 0)
             {
                 float y = LayoutBar(gm).startY;
-                r = new Rect(16f, y, Mathf.Min(980f, W - StartW - 64f), FuukaStripH);
+                r = new Rect(16f, y, Mathf.Min(980f, W - StartW - ScanBtnW - 80f), FuukaStripH);
             }
             else
             {
@@ -1143,14 +1213,27 @@ namespace MidnightHour
                      sCenter, White);
             });
 
+            Rect panel = DrawScanPanel(gm, floor, 240f);
+
+            Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
+            if (Button(btn, breather ? "CONTINUE   [Enter]" : "DEPLOY   [Enter]", Red, White)) gm.ContinueFromScan();
+            Text(new Rect(0f, btn.yMax + 16f, W, 30f),
+                 breather ? "Next: a moment with a friend, then swap party members if you want, then deploy on the new floor (the field starts empty)." : "Next: deploy your Personas around the team.",
+                 sCenter, Grey);
+        }
+
+        /// <summary>The scan panel itself: Fuuka's line, then every Shadow type with its count, HP, speed and affinities.</summary>
+        Rect DrawScanPanel(GameManager gm, int floor, float top)
+        {
+            string floorTitle = gm.FloorLabel(floor);
             var scan = gm.ScanFloor(floor);
             int waves = floor < gm.Floors.Count ? gm.Floors[floor].waves.Count : 0;
-            // Fuuka's read on the floor ahead, under the header.
+            // Fuuka's read on the floor, under the header.
             string arrival = floor < gm.Floors.Count ? gm.Floors[floor].fuukaArrival : "";
             const float rowH = 58f, headH = 56f;
             float w = Mathf.Min(1120f, W - 80f);
             float lineH = string.IsNullOrEmpty(arrival) ? 0f : sSmall.CalcHeight(new GUIContent("FUUKA:  " + arrival), w - 40f) + 10f;
-            Rect panel = new Rect((W - w) * 0.5f, 240f, w, headH + lineH + Mathf.Max(1, scan.Count) * rowH + 14f);
+            Rect panel = new Rect((W - w) * 0.5f, top, w, headH + lineH + Mathf.Max(1, scan.Count) * rowH + 14f);
             Block(panel);
             Fill(panel, Panel);
             Fill(new Rect(panel.x, panel.y, panel.width, 5), Gold);
@@ -1183,12 +1266,7 @@ namespace MidnightHour
                 AffinityChips(new Rect(x + nameW + statW + weakW, y + 8, w - (nameW + statW + weakW) - 40, 44), "RESISTS", d.resists, Grey);
                 y += rowH;
             }
-
-            Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
-            if (Button(btn, breather ? "CONTINUE   [Enter]" : "DEPLOY   [Enter]", Red, White)) gm.ContinueFromScan();
-            Text(new Rect(0f, btn.yMax + 16f, W, 30f),
-                 breather ? "Next: a moment with a friend, then swap party members if you want, then deploy on the new floor (the field starts empty)." : "Next: deploy your Personas around the team.",
-                 sCenter, Grey);
+            return panel;
         }
 
         /// <summary>"WEAK" / "RESISTS" label with one coloured element name per entry (or "none").</summary>
