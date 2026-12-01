@@ -86,7 +86,7 @@ namespace MidnightHour
 
         // ---------------------------------------------------------------- Enemies
 
-        public static Enemy SpawnEnemy(EnemyDef def, int typeIndex)
+        public static Enemy SpawnEnemy(EnemyDef def, int typeIndex, float startDistance = 0f)
         {
             var path = EnemyPath.Instance;
             if (path == null || def == null) return null;
@@ -121,7 +121,8 @@ namespace MidnightHour
             rb.mass = def.IsBoss ? 50f : 1f;
 
             var enemy = root.AddComponent<Enemy>();
-            enemy.Init(def, typeIndex, path);
+            enemy.Init(def, typeIndex, path, startDistance);
+            if (def.chainEvery > 0f || def.summonEvery > 0f) root.AddComponent<BossAbilities>();
             Flash.Spawn(enemy.AimPoint, new Color(0.6f, 0.2f, 1f), 1.2f, 0.35f);
             return enemy;
         }
@@ -141,9 +142,28 @@ namespace MidnightHour
 
             if (def.IsBoss)
             {
-                // Two long barrels, because every reaper needs a pair of guns.
-                VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(-0.75f, 0f, 0.4f), new Vector3(0.12f, 0.12f, 0.9f), new Color(0.5f, 0.5f, 0.55f));
-                VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.75f, 0f, 0.4f), new Vector3(0.12f, 0.12f, 0.9f), new Color(0.5f, 0.5f, 0.55f));
+                // The Jailer (STORY.md §4): a hulking figure wrapped in chains and padlocks.
+                Color chain = new Color(0.42f, 0.4f, 0.36f), lockGold = new Color(0.85f, 0.66f, 0.24f);
+                for (int i = 0; i < 4; i++)
+                    VisualFactory.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0f, -0.7f + i * 0.42f, 0f),
+                                       new Vector3(1.08f, 0.035f, 1.08f), chain, 0.1f, false, "Chain");
+                var cross = VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0f, 0.1f, 0.52f), new Vector3(0.09f, 1.5f, 0.06f), chain);
+                cross.transform.localRotation = Quaternion.Euler(0f, 0f, 35f);
+                var cross2 = VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0f, 0.1f, 0.52f), new Vector3(0.09f, 1.5f, 0.06f), chain);
+                cross2.transform.localRotation = Quaternion.Euler(0f, 0f, -35f);
+                VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0f, -0.25f, 0.56f), new Vector3(0.22f, 0.26f, 0.1f), lockGold, 0.6f, false, "Padlock");
+                VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(-0.5f, -0.6f, 0.15f), new Vector3(0.16f, 0.2f, 0.08f), lockGold, 0.6f, false, "Padlock");
+                VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.5f, 0.35f, -0.1f), new Vector3(0.16f, 0.2f, 0.08f), lockGold, 0.6f, false, "Padlock");
+            }
+            else if (def.rank == ShadowRank.Treasure)
+            {
+                // The Opulent Hand: a gold orb with four grasping fingers.
+                for (int i = 0; i < 4; i++)
+                {
+                    var finger = VisualFactory.Prim(PrimitiveType.Capsule, root.transform, new Vector3(-0.3f + i * 0.2f, 0.55f, 0.1f),
+                                                    new Vector3(0.14f, 0.28f, 0.14f), new Color(1f, 0.85f, 0.35f), 0.8f);
+                    finger.transform.localRotation = Quaternion.Euler(-15f, 0f, (i - 1.5f) * 12f);
+                }
             }
             else if (def.shape == PrimitiveType.Capsule)
             {

@@ -26,7 +26,8 @@ namespace MidnightHour
             }
         }
 
-        enum State { Walking, KnockedDown, Recovering, Dead }
+        // Shoved = thrown back by a pushback hit (real physics), like a knockdown but not "down" for an All-Out Attack.
+        enum State { Walking, KnockedDown, Shoved, Recovering, Dead }
 
         public EnemyDef Def { get; private set; }
         public int TypeIndex { get; private set; }
@@ -37,18 +38,52 @@ namespace MidnightHour
         public Vector3 Velocity { get; private set; }
         /// <summary>Distance from the ground to this enemy's center.</summary>
         public float HeightOffset { get; private set; }
+        /// <summary>Height of this enemy's center above the path: HeightOffset, plus the hover height for flying Shadows.</summary>
+        public float RideHeight
+        {
+            get
+            {
+                if (Def == null || Def.movement != ShadowMovement.Flying) return HeightOffset;
+                var gm = GameManager.Instance;
+                return HeightOffset + (gm != null ? gm.flyingHeight : 2.5f);
+            }
+        }
+        public bool IsFlying { get { return Def != null && Def.movement == ShadowMovement.Flying; } }
 
         public bool IsAlive { get { return state != State.Dead; } }
         public bool IsKnockedDown { get { return state == State.KnockedDown; } }
         public bool IsSlowed { get { return slowTimer > 0f; } }
-        public float CurrentSpeed { get { return Def.speed * (slowTimer > 0f ? slowMultiplier : 1f); } }
+        public bool IsCursed { get { return curseTimer > 0f; } }
+        /// <summary>Stunned (Mazio) or frozen (Mabufu): held in place.</summary>
+        public bool IsHeld { get { return holdTimer > 0f; } }
+        public bool IsFrozen { get { return holdTimer > 0f && holdIsFreeze; } }
+        /// <summary>Normal Shadows only: floor bosses, the boss and treasure Shadows can't be instantly killed.</summary>
+        public bool CanBeExecuted { get { return Def != null && Def.rank == ShadowRank.Normal && !Def.blocksAilments; } }
+        public float CurrentSpeed { get { return holdTimer > 0f ? 0f : Def.speed * (slowTimer > 0f ? slowMultiplier : 1f); } }
         public Vector3 AimPoint { get { return rb != null ? rb.position : transform.position; } }
+        /// <summary>The direction the path runs at this Shadow's place on it (towards the team).</summary>
+        public Vector3 PathDirection
+        {
+            get
+            {
+                if (path == null) return transform.forward;
+                path.Evaluate(Distance, out Vector3 dir);
+                return dir;
+            }
+        }
+        /// <summary>Meters of path left before this Shadow reaches the team.</summary>
+        public float RemainingDistance { get { return path != null ? Mathf.Max(0f, path.TotalLength - Distance) : 0f; } }
 
         State state = State.Walking;
         Rigidbody rb;
         EnemyPath path;
         float slowTimer;
         float slowMultiplier = 1f;
+        float curseTimer;
+        float curseMultiplier = 1f;
+        float holdTimer;
+        bool holdIsFreeze;
+        GameObject iceShell;
         float stunTimer;
         const float RecoverSpeed = 6f;
 
@@ -56,12 +91,14 @@ namespace MidnightHour
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public void Init(EnemyDef def, int typeIndex, EnemyPath enemyPath)
+        /// <param name="startDistance">Where on the path it appears (0 = the spawn; the Jailer summons at its own feet).</param>
+        public void Init(EnemyDef def, int typeIndex, EnemyPath enemyPath, float startDistance = 0f)
         {
             Def = def;
             TypeIndex = typeIndex;
             path = enemyPath;
             HP = def.maxHP;
+            Distance = Mathf.Clamp(startDistance, 0f, path.TotalLength);
             if (rb == null) rb = GetComponent<Rigidbody>();
 
             // Measure how far the model reaches below its pivot so it walks ON the ground.
@@ -69,7 +106,7 @@ namespace MidnightHour
             Bounds b = VisualFactory.RendererBounds(gameObject);
             HeightOffset = Mathf.Max(0.1f, -b.min.y);
 
-            Vector3 p = path.Evaluate(0f, out Vector3 dir) + Vector3.up * HeightOffset;
+            Vector3 p = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * RideHeight;
             transform.SetPositionAndRotation(p, Flat(dir));
             rb.position = p;
             rb.rotation = transform.rotation;
@@ -87,7 +124,7 @@ namespace MidnightHour
             if (state == State.Walking && path != null)
             {
                 float d = Mathf.Min(Distance + CurrentSpeed * t, path.TotalLength);
-                return path.Evaluate(d, out _) + Vector3.up * HeightOffset;
+                return path.Evaluate(d, out _) + Vector3.up * RideHeight;
             }
             return AimPoint + Velocity * t;
         }
@@ -97,6 +134,12 @@ namespace MidnightHour
             if (Def == null || path == null) return;
             float dt = Time.fixedDeltaTime;
             if (slowTimer > 0f) slowTimer -= dt;
+            if (curseTimer > 0f) curseTimer -= dt;
+            if (holdTimer > 0f)
+            {
+                holdTimer -= dt;
+                if (holdTimer <= 0f && iceShell != null) Destroy(iceShell);
+            }
 
             switch (state)
             {
@@ -109,13 +152,14 @@ namespace MidnightHour
                         ReachedGoal();
                         return;
                     }
-                    Vector3 p = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * HeightOffset;
+                    Vector3 p = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * RideHeight;
                     rb.MovePosition(p);
                     rb.MoveRotation(Quaternion.RotateTowards(rb.rotation, Flat(dir), 720f * dt));
                     Velocity = dir * spd;
                     break;
                 }
                 case State.KnockedDown:
+                case State.Shoved:
                 {
                     Velocity = rb.GetVelocity();
                     stunTimer -= dt;
@@ -128,7 +172,7 @@ namespace MidnightHour
                 }
                 case State.Recovering:
                 {
-                    Vector3 target = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * HeightOffset;
+                    Vector3 target = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * RideHeight;
                     Vector3 next = Vector3.MoveTowards(rb.position, target, RecoverSpeed * dt);
                     Velocity = (next - rb.position) / dt;
                     rb.MovePosition(next);
@@ -144,12 +188,81 @@ namespace MidnightHour
         public void ApplySlow(float multiplier, float duration)
         {
             if (!IsAlive || duration <= 0f) return;
+            if (Def.blocksAilments) return; // e.g. the Sleeping Table blocks all ailments
             slowMultiplier = Mathf.Min(multiplier, slowTimer > 0f ? slowMultiplier : 1f);
             slowTimer = Mathf.Max(slowTimer, duration);
         }
 
+        /// <summary>Cerberus's curse (an ailment): the Shadow takes <paramref name="multiplier"/>x damage from everyone.</summary>
+        public void ApplyCurse(float multiplier, float duration)
+        {
+            if (!IsAlive || duration <= 0f || multiplier <= 1f || Def.blocksAilments) return;
+            if (curseTimer <= 0f && HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 0.9f), "CURSED", ElementInfo.GetColor(Element.Dark), 20, 0.8f);
+            curseMultiplier = Mathf.Max(multiplier, curseTimer > 0f ? curseMultiplier : 1f);
+            curseTimer = Mathf.Max(curseTimer, duration);
+        }
+
+        /// <summary>
+        /// Io's pushback: real physics throws the Shadow back (a dynamic Rigidbody with an impulse), and its place on
+        /// the path moves back by <paramref name="metersBack"/>. It then recovers onto the path from there.
+        /// Only a walking Shadow can be shoved, and the final boss can't be.
+        /// </summary>
+        public void Shove(Vector3 impulse, float metersBack, float time = 0.35f)
+        {
+            if (!IsAlive || state != State.Walking || Def.IsBoss) return;
+            state = State.Shoved;
+            stunTimer = time;
+            Distance = Mathf.Max(0f, Distance - Mathf.Max(0f, metersBack));
+            rb.isKinematic = false;
+            rb.useGravity = !IsFlying; // flyers are blown back through the air, not dropped
+            rb.AddForce(impulse, ForceMode.VelocityChange);
+        }
+
+        /// <summary>
+        /// Stun (Mazio) or freeze (Mabufu): an ailment that holds the Shadow in place. The Sleeping Table blocks it,
+        /// and the final boss shrugs it off. Returns true if it took hold.
+        /// </summary>
+        public bool ApplyHold(float duration, bool freeze)
+        {
+            if (!IsAlive || duration <= 0f || Def.blocksAilments || Def.IsBoss) return false;
+            holdTimer = Mathf.Max(holdTimer, duration);
+            holdIsFreeze = freeze;
+            if (HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 1.1f), freeze ? "FROZEN" : "STUNNED",
+                                   ElementInfo.GetColor(freeze ? Element.Ice : Element.Elec), 24, 0.9f);
+            if (freeze && iceShell == null)
+            {
+                Bounds b = VisualFactory.RendererBounds(gameObject);
+                iceShell = VisualFactory.Prim(PrimitiveType.Cube, null, b.center, b.size * 1.15f + Vector3.one * 0.1f,
+                                              new Color(0.6f, 0.9f, 1f), 0.8f, false, "Ice");
+                iceShell.transform.SetParent(transform, true);
+                iceShell.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return true;
+        }
+
+        void OnDestroy()
+        {
+            if (iceShell != null) Destroy(iceShell);
+        }
+
+        /// <summary>Nemesis's instant kill. Returns true if the Shadow died.</summary>
+        public bool Execute()
+        {
+            if (!IsAlive || !CanBeExecuted) return false;
+            if (HUD.Instance != null)
+                HUD.Instance.Float(AimPoint + Vector3.up * (HeightOffset + 1f), "EXECUTED", ElementInfo.GetColor(Element.Light), 30, 1f);
+            Flash.Spawn(AimPoint, ElementInfo.GetColor(Element.Light), 1.6f, 0.4f);
+            HP = 0f;
+            Die();
+            return true;
+        }
+
         /// <summary>Deals damage with Persona-style weakness / resist rules. Returns what happened.</summary>
-        public HitResult TakeDamage(float amount, Element element, Vector3 hitDirection, Tower source)
+        /// <param name="attacker">Who gets the weakness-hit SP when there's no tower (a skill). A tower's owner wins otherwise.</param>
+        public HitResult TakeDamage(float amount, Element element, Vector3 hitDirection, Tower source,
+                                    PartyMember attacker = PartyMember.None)
         {
             if (!IsAlive) return HitResult.None;
             var gm = GameManager.Instance;
@@ -159,8 +272,12 @@ namespace MidnightHour
             // Almighty (and None) ignore affinities. If a type is somehow listed as both, the weakness wins.
             bool weak = Def.IsWeakTo(element);
             bool resist = !weak && Def.Resists(element);
+            // Lakshmi: inside her aura, resistances don't apply (weaknesses still do).
+            bool broken = resist && RoleEffects.ResistBrokenAt(AimPoint);
+            if (broken) resist = false;
 
             float dmg = amount * (weak ? weakMult : resist ? resistMult : 1f);
+            if (curseTimer > 0f) dmg *= curseMultiplier;
             HP -= dmg;
 
             var hud = HUD.Instance;
@@ -170,7 +287,12 @@ namespace MidnightHour
                 hud.Float(AimPoint, Mathf.RoundToInt(dmg).ToString(), Color.white, 18, 0.6f);
                 if (weak) hud.Float(above, "WEAK!", new Color(1f, 0.85f, 0.2f), 30, 0.9f);
                 else if (resist) hud.Float(above, "RESIST", new Color(0.65f, 0.65f, 0.7f), 20, 0.7f);
+                else if (broken) hud.Float(above, "RESIST BROKEN", new Color(1f, 0.6f, 0.8f), 20, 0.7f);
             }
+
+            // A weakness hit gives the attacker's owner a little SP (STORY.md §2).
+            if (weak && gm != null)
+                gm.OnWeaknessHit(source != null && source.Def != null ? source.Def.user : attacker, AimPoint);
 
             if (HP <= 0f)
             {
@@ -199,6 +321,7 @@ namespace MidnightHour
             push.Normalize();
 
             rb.isKinematic = false;
+            rb.useGravity = true; // flyers are knocked out of the air
             rb.AddForce(push * 2.5f + Vector3.up * 4.5f, ForceMode.VelocityChange);
             rb.AddTorque(Random.onUnitSphere * 6f, ForceMode.VelocityChange);
 
@@ -223,6 +346,7 @@ namespace MidnightHour
         {
             state = State.Dead;
             if (GameManager.Instance != null) GameManager.Instance.EnemyReachedGoal(this);
+            if (Def.rank == ShadowRank.Treasure) Flash.Spawn(AimPoint, Def.color, 1.5f, 0.4f); // it slips away
             Destroy(gameObject);
         }
     }

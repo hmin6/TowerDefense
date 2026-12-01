@@ -62,9 +62,12 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
   - **the Opulent Hand:** SP to every party member, Makoto included
 
   **Kills give no SP.**
-- **Proposed:** a small SP top-up for everyone at the stairs breather between floors.
+- **Breather top-up (default, review after testing):** a small SP top-up for every party member and Makoto at the stairs breather between floors.
+- **Refunds (default, review after testing):** dismissing a tower with X refunds **50%** of its placement SP to its owner. Clearing a floor clears the field but refunds **nothing**.
+- **Thoth (default, review after testing):** his regeneration also refills **Makoto's** pool, not only the members'.
 - There's no separate game-over rule for SP. If nobody can afford to place anything, the normal loss happens when the Shadows reach the team. If nobody can place at the start of a floor, Fuuka warns: **"S.E.E.S. is out of SP!"**
 - **Proposed:** only the **members** have signature skills. **Makoto** has one skill of his own: **Persona Swap**, which instantly swaps one of his placed Personas for another (the Wild Card). His Personas don't have separate skills, which keeps the number of buttons sensible.
+  - **Persona Swap cost (default, review after testing):** the incoming Persona's **placement cost** (from Makoto's pool), plus a cooldown.
 - **Numbers (all to tune in playtesting):**
   - **SP per member:** starting SP and maximum.
   - **Placement cost** of each Persona.
@@ -113,6 +116,10 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
 
 **How "fast" and "flying" are decided:** *Persona 3*'s battles are turn-based, so Shadows don't have a speed or a flying type. For the tower defense, they're assigned by how each Shadow looks: Drives and Wheels are vehicles, so they're fast; Tiaras and Idols float, so they fly.
 
+**Flyers vs. ground effects (default, review after testing):** ground-only effects **miss flying Shadows**: Jack Frost's frost mines and Junpei's (Hermes's) ground splash. This gives Thor's anti-air role its job.
+
+**Floor bosses (default, review after testing):** the Arcane Turrets and the Sleeping Table get the **big health bar**, like the final boss, but they **can still be knocked down** by their weaknesses.
+
 **Optional extra:** the **Opulent Hand** (a rare treasure Shadow in Tziah I) could show up now and then and run for the exit. Defeat it before it escapes, and every party member, Makoto included, gets SP.
 
 **Weaknesses (original *Persona 3*, Tziah I):**
@@ -132,7 +139,7 @@ S.E.E.S. is **stuck and defending themselves**. To get out, they have to fight t
 | Constancy Relic | Fire | |
 | Magical Magus | Fire | |
 | Hakurou Musha | Light, Dark | |
-| Sleeping Table | Ice, Light, Dark | Blocks all ailments |
+| Sleeping Table | Ice, Light, Dark | Blocks all ailments: immune to slow, freeze, stun, curse and instant kill, but weakness hits still knock it down (default, review after testing) |
 | Opulent Hand | None | |
 
 Source: a Persona 3 FES enemy table for Tziah I (floors 114-138), plus the Megami Tensei Wiki for the Sleeping Table. The table didn't label its columns. I read them as Slash, Strike, Pierce, Fire, Ice, Elec, Wind, Light, Dark, in the game's usual order, and that reading matches the other sources for Arcane Turret (elec), Brave Wheel (ice) and Hakurou Musha (light, dark).
@@ -164,8 +171,8 @@ Fuuka is the **navigator** (Lucia), not a tower. She scans and talks to the team
 | Mitsuru | Penthesilea | Bufu | **Controller** | Slows the Shadows she hits | **Mabufu:** ice on an area, with a chance to freeze |
 | Aigis | Palladion | Pierce | **Sniper** | Longest range; bullets pierce through a line of Shadows | **Orgia Mode:** huge fire-rate boost for a few seconds, then a short overheat |
 | Ken | Nemesis | Hama | **Executioner** | Chance to instantly kill weakened, non-boss Shadows | **Hama** family: light on an area, instant-kill chance |
-| Koromaru | Cerberus | Mudo (Agi is secondary flavor only) | **Debuffer** | Curses Shadows, so they take more damage from everyone | **Mudo** family: curses every Shadow in an area **[CHECK]** |
-| Shinjiro | Castor | Strike | **Tank buster** | Very slow but massive physical hits; bonus damage to high-HP Shadows | **[CHECK]** His heavy physical skill |
+| Koromaru | Cerberus | Mudo (Agi is secondary flavor only) | **Debuffer** | Curses Shadows, so they take more damage from everyone | **Mudo** family: curses every Shadow in an area (approved 2026-11-30) |
+| Shinjiro | Castor | Strike | **Tank buster** | Very slow but massive physical hits; bonus damage to high-HP Shadows | **Akasha Arts:** a crushing Strike slam on a small area, double damage to heavy Shadows (approved 2026-11-30) |
 
 ### Makoto's Personas (from *Persona 3 The Movie*)
 
@@ -222,7 +229,7 @@ In the movies, Makoto gains a Persona from each full moon Shadow, matching its A
 - [x] Tower cost: each Persona costs its owner's SP to place (no drain over time)
 - [x] SP starting numbers (proposed; tuned in playtesting)
 - [x] SP returns from weakness hits, Thoth and the Opulent Hand; kills give no SP; no separate out-of-SP game over
-- [ ] SP top-up at the stairs breather (proposed)
+- [x] SP top-up at the stairs breather (default, review after testing)
 - [x] Suppression stays; no way to win slots back
 - [x] Setting: Tziah I (original *Persona 3*), floors 114-138
 - [x] Six floors with the Tziah I Shadow lineup (proposed)
@@ -235,3 +242,42 @@ In the movies, Makoto gains a Persona from each full moon Shadow, matching its A
 - [x] Story intro before the party screen, and Floor 1 as a guided tutorial
 
 Once these are checked, the build gets split into GitHub issues and done in Claude Code.
+
+## Decisions to review
+
+From 2026-11-30 the remaining issues are built in one batch on the `dev` branch. Open questions were answered with the student's **defaults** (marked "default, review after testing" above). Anything else the doc didn't cover was given the simplest option that fits the story, and is listed here (and in the PR that built it) for review after testing.
+
+| Issue | Decision | Where |
+|---|---|---|
+| #22 | The camera looks down at a fixed 52° and frames the floor's path, spawn and goal; you can still pan and zoom, and it re-frames on resize, help toggle, a bigger tower bar or a new floor. | CameraRig |
+| #22 | The SOCIAL LINKS sidebar was removed here (earlier than #14), because its ranks were always 0 and it covered the spawn. Its control hints moved into the help overlay. | HUD.DrawHelp |
+| #25 | All six layouts share the 40 x 26 m board (no per-floor board size), so placement bounds and the camera rules stay the same. | DefaultContent.Floors |
+| #25 | Corridor railings and pillars have no colliders: they never block placement, shots or knockdowns. | GameBootstrap.BuildCorridor |
+| #25 | The team's holdout is a gold dais in front of the chained, sealed stairs, with a red S.E.E.S. banner (it replaces the Clock Tower). | GameBootstrap.BuildSpawnAndGoal |
+| #6 | Ken's instant kill only works on normal Shadows: floor bosses (Arcane Turrets, Sleeping Table), the final boss and treasure Shadows are immune. | Enemy.CanBeExecuted |
+| #6 | Io's pushback can't move the final boss; floor bosses can be pushed. | Enemy.Shove |
+| #6 | Polydeuces's combo grows with each consecutive shot at the same Shadow (+15%, up to x7) and resets when he switches target. | Tower.Fire |
+| #6 | Hermes never targets flying Shadows (his splash is ground-only, so he'd waste shots on them). | RoleStats.groundOnly |
+| #7 | Valkyrie's 'fast Shadows' are the Fast movement type (Killer Drive, Brave Wheel), not a speed threshold. | RoleEffects.DamageAgainst |
+| #7 | Oberon's chain jumps deal damage (and can knock down) but don't repeat other on-hit effects. | RoleEffects.Chain |
+| #8 | Jack Frost lobs mines onto his stretch of corridor when no Shadow is in range, but only during a battle (no stockpiling in the deploy phase). Up to 4 mines, 20 s each. | Tower.PlantIdleMine |
+| #8 | Shiisaa's 'close to the team' means the last 14 m of path. | RoleStats.lastLineMeters |
+| #9 | Thoth regenerates SP only during a battle, not in the deploy phase (no waiting for SP before starting the waves). | GameManager.RegenerateSP |
+| #9 | Sarasvati's aura speeds up the other towers, not herself. | RoleEffects.SupportBonusAt |
+| #10 | Skills work only during a battle (including the pause between waves), and a member's skill needs their Persona on the field (Persona Swap needs one of Makoto's). | SkillSystem.BlockReason |
+| #10 | Benched members keep their SP between floors; the breather top-up goes to the current party and Makoto. | GameManager.GainSPAll |
+| #10 | Starting SP: members 70 (max 100), Makoto 120 (max 200); placement costs 20-45; +3 SP per weakness hit (placeholders for #17). | DefaultContent |
+| #10 | Persona Swap gives no refund for the Persona swapped out. | SkillEffects.PersonaSwap |
+| #11 | **Approved 2026-11-30.** Koromaru's skill is Mudo: Dark area damage that curses every Shadow hit (+50% damage taken for 6 s). No instant kill, since Ken's Hama already has one. | DefaultContent Skills |
+| #11 | **Named 2026-11-30.** Shinjiro's skill is **Akasha Arts**: a Strike slam on a small area, double damage to heavy Shadows, and it throws them. | SkillEffects AkashaArts |
+| #11 | The final boss is immune to stun, freeze and shoves; floor bosses aren't (but the Sleeping Table blocks every ailment). | Enemy.ApplyHold, Enemy.Shove |
+| #12 | The Jailer has no weaknesses or resistances (it can't be knocked down anyway); 3200 HP. | DefaultContent.Enemies |
+| #12 | Every 8 s it chains the unchained tower with the highest damage x fire rate for 4 s; every 15 s it summons 2 Magical Magus at its own spot on the path. | BossAbilities |
+| #13 | Tartarus floor numbers: 116F, 119F, 122F (Arcane Turrets), 128F, 135F (Sleeping Table), 138F (the Jailer, just below the 139F barrier). | DefaultContent.TartarusFloors |
+| #13 | Fuuka's lines are original writing; her box sits in a strip above the party row, and the start button moved to the right of that strip. | FuukaLines, HUD.DrawFuuka |
+| #14 | Bonds: +10% damage and +5% fire rate per rank; talking to the same member again stacks, up to rank 5. Orpheus (Fool) gets +1 rank per floor cleared. | GameManager bonds |
+| #14 | The breather talk happens before the party swap, so it's with someone who just fought on that floor. | GameState.Bond |
+| #26 | Tutorial prompts show once per session (not after Retry floor, and not again after a Retreat); the two important ones run the game at 0.2x for 1.6 s instead of pausing. | Tutorial |
+| #26 | Retreat goes straight to the party screen without replaying the intro. | GameManager.BeginGame |
+| #15 | The Opulent Hand runs the normal path; reaching the end means it escaped (not an overrun). 35% chance per floor, appears 6-20 s into the battle while waves are still running, +40 SP to every party member and Makoto. | GameManager Opulent Hand |
+| #17 | Balance defaults from a paper model (no playtest): Makoto starts with 150 SP, his Personas cost 20-35, breather +40, +4 SP per weakness hit, Thoth 0.5 SP/s, the Jailer summons every 18 s. These replace the #10 placeholder numbers. | DefaultContent, GameBootstrap |
