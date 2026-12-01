@@ -26,22 +26,27 @@ namespace MidnightHour
         float radius;
         float life;
         bool done;
+        int piercesLeft;
+        readonly HashSet<Enemy> pierced = new HashSet<Enemy>();
+        static readonly List<RaycastHit> sorted = new List<RaycastHit>();
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public static Projectile Spawn(Tower source, Vector3 origin, Vector3 velocity)
+        /// <param name="damage">This shot's damage (negative = the tower's current damage).</param>
+        /// <param name="sizeScale">Visual size multiplier (Polydeuces's combo punches grow).</param>
+        public static Projectile Spawn(Tower source, Vector3 origin, Vector3 velocity, float damage = -1f, float sizeScale = 1f)
         {
             var def = source.Def;
-            var go = VisualFactory.Prim(PrimitiveType.Sphere, null, origin, Vector3.one * def.projectileScale,
+            var go = VisualFactory.Prim(PrimitiveType.Sphere, null, origin, Vector3.one * def.projectileScale * sizeScale,
                                         def.color, 2.5f, keepCollider: false, name: def.displayName + " Shot");
             go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var trailGo = new GameObject("Trail");
             trailGo.transform.SetParent(go.transform, false);
             var tr = trailGo.AddComponent<TrailRenderer>();
-            tr.time = def.ballistic ? 0.4f : 0.18f;
-            tr.startWidth = def.projectileScale * 0.9f;
+            tr.time = def.ballistic ? 0.4f : def.roleStats.pierce > 0 ? 0.35f : 0.18f; // piercing rounds leave a long tracer
+            tr.startWidth = def.projectileScale * sizeScale * 0.9f;
             tr.endWidth = 0f;
             tr.sharedMaterial = VisualFactory.Unlit(Color.white);
             tr.startColor = def.color;
@@ -57,7 +62,8 @@ namespace MidnightHour
             var p = go.AddComponent<Projectile>();
             p.source = source;
             p.def = def;
-            p.damage = source.EffectiveDamage;
+            p.damage = damage >= 0f ? damage : source.EffectiveDamage;
+            p.piercesLeft = Mathf.Max(0, def.roleStats.pierce);
             p.rb = rb;
             p.trail = tr;
             p.lastPos = origin;
@@ -75,15 +81,15 @@ namespace MidnightHour
             float dist = delta.magnitude;
             if (dist > 1e-4f)
             {
-                int n = Physics.SphereCastNonAlloc(lastPos, radius, delta / dist, hitBuffer, dist, ~0, QueryTriggerInteraction.Ignore);
-                float bestDist = float.MaxValue;
-                Vector3 bestPoint = pos;
-                Enemy bestEnemy = null;
-                bool found = false;
+                Vector3 dir = delta / dist;
+                int n = Physics.SphereCastNonAlloc(lastPos, radius, dir, hitBuffer, dist, ~0, QueryTriggerInteraction.Ignore);
+                sorted.Clear();
+                for (int i = 0; i < n; i++) sorted.Add(hitBuffer[i]);
+                sorted.Sort((a, b) => a.distance.CompareTo(b.distance));
 
-                for (int i = 0; i < n; i++)
+                // Nearest first. A piercing round (Palladion) passes through Shadows until it runs out of pierces.
+                foreach (var h in sorted)
                 {
-                    var h = hitBuffer[i];
                     var col = h.collider;
                     if (col == null) continue;
                     if (col.GetComponentInParent<Tower>() != null) continue;
@@ -91,22 +97,21 @@ namespace MidnightHour
 
                     var enemy = col.GetComponentInParent<Enemy>();
                     bool ground = enemy == null && col.GetComponentInParent<GroundMarker>() != null;
-                    if (enemy != null && !enemy.IsAlive) continue;
+                    if (enemy != null && (!enemy.IsAlive || pierced.Contains(enemy))) continue;
+                    if (enemy != null && def.roleStats.groundOnly && enemy.IsFlying) continue; // flies over ground-only shots
                     if (enemy == null && !ground) continue;
 
-                    if (h.distance < bestDist)
+                    // A distance of 0 means we started inside the collider; Unity reports point = zero then.
+                    Vector3 point = h.distance > 0f ? h.point : lastPos;
+                    if (enemy != null && piercesLeft > 0)
                     {
-                        bestDist = h.distance;
-                        // A distance of 0 means we started inside the collider; Unity reports point = zero then.
-                        bestPoint = h.distance > 0f ? h.point : lastPos;
-                        bestEnemy = enemy;
-                        found = true;
+                        pierced.Add(enemy);
+                        piercesLeft--;
+                        ApplyHit(enemy, dir);
+                        Flash.Spawn(point, def.color, 0.45f, 0.15f);
+                        continue;
                     }
-                }
-
-                if (found)
-                {
-                    Impact(bestPoint, bestEnemy, delta / dist);
+                    Impact(point, enemy, dir);
                     return;
                 }
             }
@@ -142,9 +147,7 @@ namespace MidnightHour
 
         void ApplyHit(Enemy enemy, Vector3 dir)
         {
-            HitResult result = enemy.TakeDamage(damage, def.element, dir, source);
-            if (def.slowDuration > 0f && enemy.IsAlive) enemy.ApplySlow(def.slowMultiplier, def.slowDuration);
-            if (result == HitResult.Knockdown && source != null) source.OneMore();
+            RoleEffects.Hit(def, source, enemy, damage, dir);
         }
 
         void Explode(Vector3 point)
@@ -155,7 +158,8 @@ namespace MidnightHour
             {
                 var col = overlapBuffer[i];
                 var e = col.GetComponentInParent<Enemy>();
-                if (e != null && e.IsAlive && hitEnemies.Add(e))
+                // Ground splash (Hermes) misses flying Shadows (STORY.md default).
+                if (e != null && RoleEffects.CanAffect(def, e) && hitEnemies.Add(e))
                 {
                     Vector3 dir = e.AimPoint - point;
                     ApplyHit(e, dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.up);

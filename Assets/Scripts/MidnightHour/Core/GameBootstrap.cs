@@ -72,7 +72,8 @@ namespace MidnightHour
         // and the scene's values always win over the defaults).
         //   v1 (#5):  the starter Shadows were replaced by the Tziah I roster, and the floors index the new list.
         //   v2 (#25): every floor has its own Tziah I layout, and the board has the gold Tziah look.
-        const int ContentVersion = 2;
+        //   v3 (#6):  the member Personas got their role stats (pushback, combo, pierce, execute, curse, heavy).
+        const int ContentVersion = 3;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>

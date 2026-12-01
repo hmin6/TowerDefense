@@ -26,6 +26,36 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #6 Member tower roles
+**Time spent:** _(fill in)_
+**Goal:** each of the 8 S.E.E.S. member towers gets its own role behaviour.
+
+### Done
+- **One hit pipeline:** the new `Towers/RoleEffects.cs` handles every role's on-hit effect. Bullets, explosions (and later mines, pulses and skills) all call `RoleEffects.Hit`. Role numbers live in the new `TowerDef.roleStats` (`RoleStats`), which is collapsible in the Inspector.
+- **The roles:**
+  - **Io (pushback):** `Enemy.Shove` makes the Shadow a dynamic Rigidbody with a backward impulse, moves its place on the path back 1.6 m, and it recovers onto the path from there. It isn't a knockdown, so it doesn't count for All-Out Attacks.
+  - **Hermes (artillery):** ground-only (`roleStats.groundOnly`). He never targets flyers and his splash misses them. The ballistic solver and its Euler correction are unchanged.
+  - **Polydeuces (brawler):** +15% per consecutive shot at the same Shadow, up to ×7, and the punches grow with the combo.
+  - **Penthesilea (controller):** the slow, unchanged.
+  - **Palladion (sniper):** pierce. The projectile sweep now sorts its hits, so the bullet passes through 2 Shadows (with a long tracer) and stops at the third or at the ground.
+  - **Nemesis (executioner):** `Enemy.Execute` has a 35% chance at or below 30% HP. Normal Shadows only.
+  - **Cerberus (debuffer):** `Enemy.ApplyCurse`, +30% damage taken for 4 s, with a purple pip. It's an ailment, so the Sleeping Table ignores it.
+  - **Castor (tank buster):** double damage against Shadows with 200+ max HP ("HEAVY!", small screen shake).
+- **Tooltips** show each role's numbers (`DefInfo.RoleDetail`) and size themselves to their text.
+- `ContentVersion` 3 brings the new member stats into old scenes.
+- README: a "19 tower roles" A+ bullet with the 8 member roles.
+
+### Problems & fixes
+- A piercing bullet must hit Shadows in order along its path. The sphere-cast results aren't sorted, so the projectile now sorts them by distance before walking through them.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #7 Makoto's attackers (Orpheus, Oberon, Pixie, Valkyrie, Thor)
+
+---
+
 ## 2026-11-30: #25 Tartarus layouts, one per floor
 **Time spent:** _(fill in)_
 **Goal:** each floor gets its own gold Tziah I layout, and towers no longer carry over between floors.

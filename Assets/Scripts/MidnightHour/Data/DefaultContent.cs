@@ -114,45 +114,54 @@ namespace MidnightHour
             return new MemberDef { id = id, displayName = name, persona = persona };
         }
 
-        /// <summary>The 8 S.E.E.S. members who can join Makoto. Each places one tower: their own Persona.</summary>
+        static TowerDef With(TowerDef t, System.Action<TowerDef, RoleStats> tune)
+        {
+            tune(t, t.roleStats);
+            return t;
+        }
+
+        /// <summary>
+        /// The 8 S.E.E.S. members who can join Makoto. Each places one tower: their own Persona.
+        /// Every member's fire rate, projectile speed and height differ from every other tower's (requirement B).
+        /// </summary>
         public static List<MemberDef> Members()
         {
             const PersonaSource Own = PersonaSource.Own;
-            var hermes = P("Hermes", PartyMember.Junpei, Arcana.Magician, Element.Fire, TowerRole.Artillery, Own,
-                           "Artillery. Slow, arcing fireballs that explode on an area.",
-                           0.5f, 9f, 36f, 11f, 4.0f, 0.55f, new Color(1f, 0.42f, 0.1f));
-            hermes.ballistic = true;
-            hermes.splashRadius = 2.2f;
-
-            var penthesilea = P("Penthesilea", PartyMember.Mitsuru, Arcana.Empress, Element.Ice, TowerRole.Controller, Own,
-                                "Controller. Slows the Shadows she hits.",
-                                1.1f, 16f, 12f, 8.5f, 2.4f, 0.35f, new Color(0.4f, 0.85f, 1f));
-            penthesilea.slowMultiplier = 0.5f;
-            penthesilea.slowDuration = 2f;
-
             return new List<MemberDef>
             {
-                M(PartyMember.Yukari, "Yukari", P("Io", PartyMember.Yukari, Arcana.Lovers, Element.Wind, TowerRole.Pushback, Own,
+                M(PartyMember.Yukari, "Yukari", With(P("Io", PartyMember.Yukari, Arcana.Lovers, Element.Wind, TowerRole.Pushback, Own,
                     "Pushback. Wind arrows knock Shadows backward along the path.",
-                    1.6f, 24f, 9f, 8f, 2.0f, 0.25f, new Color(0.4f, 1f, 0.55f))),
-                M(PartyMember.Junpei, "Junpei", hermes),
-                M(PartyMember.Akihiko, "Akihiko", P("Polydeuces", PartyMember.Akihiko, Arcana.Emperor, Element.Elec, TowerRole.Brawler, Own,
+                    1.6f, 24f, 9f, 8f, 2.0f, 0.25f, new Color(0.4f, 1f, 0.55f)),
+                    (t, r) => { r.pushbackMeters = 1.6f; r.pushbackImpulse = 5f; })),
+                M(PartyMember.Junpei, "Junpei", With(P("Hermes", PartyMember.Junpei, Arcana.Magician, Element.Fire, TowerRole.Artillery, Own,
+                    "Artillery. Slow, arcing fireballs that explode on an area. Ground splash: it can't hit flying Shadows.",
+                    0.5f, 9f, 36f, 11f, 4.0f, 0.55f, new Color(1f, 0.42f, 0.1f)),
+                    (t, r) => { t.ballistic = true; t.splashRadius = 2.2f; r.groundOnly = true; })),
+                M(PartyMember.Akihiko, "Akihiko", With(P("Polydeuces", PartyMember.Akihiko, Arcana.Emperor, Element.Elec, TowerRole.Brawler, Own,
                     "Brawler. Rapid, short-range hits that stack damage on one Shadow.",
-                    4.0f, 32f, 5f, 5.5f, 1.0f, 0.2f, new Color(1f, 0.88f, 0.2f))),
-                M(PartyMember.Mitsuru, "Mitsuru", penthesilea),
-                M(PartyMember.Aigis, "Aigis", P("Palladion", PartyMember.Aigis, Arcana.Chariot, Element.Pierce, TowerRole.Sniper, Own,
+                    4.0f, 32f, 5f, 5.5f, 1.0f, 0.2f, new Color(1f, 0.88f, 0.2f)),
+                    (t, r) => { r.stackBonus = 0.15f; r.maxStacks = 6; })),
+                M(PartyMember.Mitsuru, "Mitsuru", With(P("Penthesilea", PartyMember.Mitsuru, Arcana.Empress, Element.Ice, TowerRole.Controller, Own,
+                    "Controller. Slows the Shadows she hits.",
+                    1.1f, 16f, 12f, 8.5f, 2.4f, 0.35f, new Color(0.4f, 0.85f, 1f)),
+                    (t, r) => { t.slowMultiplier = 0.5f; t.slowDuration = 2f; })),
+                M(PartyMember.Aigis, "Aigis", With(P("Palladion", PartyMember.Aigis, Arcana.Chariot, Element.Pierce, TowerRole.Sniper, Own,
                     "Sniper. Longest range; bullets pierce through a line of Shadows.",
-                    0.8f, 45f, 22f, 16f, 3.4f, 0.2f, new Color(0.6f, 0.75f, 0.9f))),
-                M(PartyMember.Ken, "Ken", P("Nemesis", PartyMember.Ken, Arcana.Justice, Element.Light, TowerRole.Executioner, Own,
-                    "Executioner. Chance to instantly kill weakened, non-boss Shadows.",
-                    1.0f, 20f, 14f, 9f, 2.8f, 0.3f, new Color(1f, 0.96f, 0.6f))),
+                    0.8f, 45f, 22f, 16f, 3.4f, 0.2f, new Color(0.6f, 0.75f, 0.9f)),
+                    (t, r) => { r.pierce = 2; })),
+                M(PartyMember.Ken, "Ken", With(P("Nemesis", PartyMember.Ken, Arcana.Justice, Element.Light, TowerRole.Executioner, Own,
+                    "Executioner. Chance to instantly kill weakened Shadows (not floor bosses or the boss).",
+                    1.0f, 20f, 14f, 9f, 2.8f, 0.3f, new Color(1f, 0.96f, 0.6f)),
+                    (t, r) => { r.executeBelow = 0.3f; r.executeChance = 0.35f; })),
                 // STORY.md lists Cerberus as "Mudo / Agi": Dark is his element, and Fire is flavour only (decided 2026-11-18).
-                M(PartyMember.Koromaru, "Koromaru", P("Cerberus", PartyMember.Koromaru, Arcana.Strength, Element.Dark, TowerRole.Debuffer, Own,
+                M(PartyMember.Koromaru, "Koromaru", With(P("Cerberus", PartyMember.Koromaru, Arcana.Strength, Element.Dark, TowerRole.Debuffer, Own,
                     "Debuffer. Curses Shadows, so they take more damage from everyone.",
-                    1.4f, 18f, 8f, 8f, 1.6f, 0.3f, new Color(0.62f, 0.18f, 0.8f))),
-                M(PartyMember.Shinjiro, "Shinjiro", P("Castor", PartyMember.Shinjiro, Arcana.Hierophant, Element.Strike, TowerRole.TankBuster, Own,
-                    "Tank buster. Very slow but massive physical hits; bonus damage to high-HP Shadows.",
-                    0.35f, 14f, 60f, 7f, 3.0f, 0.5f, new Color(0.8f, 0.56f, 0.36f))),
+                    1.4f, 18f, 8f, 8f, 1.6f, 0.3f, new Color(0.62f, 0.18f, 0.8f)),
+                    (t, r) => { r.curseMultiplier = 1.3f; r.curseDuration = 4f; })),
+                M(PartyMember.Shinjiro, "Shinjiro", With(P("Castor", PartyMember.Shinjiro, Arcana.Hierophant, Element.Strike, TowerRole.TankBuster, Own,
+                    "Tank buster. Very slow but massive physical hits; double damage to high-HP Shadows.",
+                    0.35f, 14f, 60f, 7f, 3.0f, 0.5f, new Color(0.8f, 0.56f, 0.36f)),
+                    (t, r) => { r.heavyHP = 200f; r.heavyBonus = 1f; })),
             };
         }
 

@@ -54,6 +54,24 @@ namespace MidnightHour
             }
         }
 
+        /// <summary>One line describing what this tower's role does, with its numbers (for tooltips).</summary>
+        public static string RoleDetail(TowerDef d)
+        {
+            var r = d.roleStats;
+            switch (d.role)
+            {
+                case TowerRole.Pushback: return $"Pushback {r.pushbackMeters:0.#} m along the path";
+                case TowerRole.Artillery: return $"Splash {d.splashRadius:0.#} m" + (r.groundOnly ? ", ground only (misses flyers)" : "");
+                case TowerRole.Brawler: return $"Combo +{r.stackBonus * 100f:0}% per hit, up to x{r.maxStacks + 1}";
+                case TowerRole.Controller: return $"Slow {Mathf.RoundToInt((1f - d.slowMultiplier) * 100f)}% for {d.slowDuration:0.#}s";
+                case TowerRole.Sniper: return $"Pierces {r.pierce} Shadow{(r.pierce == 1 ? "" : "s")}";
+                case TowerRole.Executioner: return $"{r.executeChance * 100f:0}% instant kill at or below {r.executeBelow * 100f:0}% HP";
+                case TowerRole.Debuffer: return $"Curse: +{(r.curseMultiplier - 1f) * 100f:0}% damage taken for {r.curseDuration:0.#}s";
+                case TowerRole.TankBuster: return $"+{r.heavyBonus * 100f:0}% vs Shadows with {r.heavyHP:0}+ max HP";
+                default: return "";
+            }
+        }
+
         public static string ArcanaLabel(Arcana a)
         {
             return a == Arcana.HangedMan ? "Hanged Man" : a == Arcana.None ? "" : a.ToString();
@@ -103,10 +121,56 @@ namespace MidnightHour
         public float projectileScale = 0.3f;
         public Color color = Color.white;
 
+        [Tooltip("What makes this Persona's role special (STORY.md §5). Only the fields for its role are used.")]
+        public RoleStats roleStats = new RoleStats();
+
         [Header("Optional art")]
         [Tooltip("Optional model. If it has children named 'Head' and 'Muzzle' they are used for aiming.")]
         public GameObject modelPrefab;
         public AudioClip fireSound;
+    }
+
+    /// <summary>
+    /// Role-specific numbers for a tower (STORY.md §5). Each role reads only its own fields; the rest stay at 0.
+    /// All are placeholders to tune in playtesting (#17).
+    /// </summary>
+    [System.Serializable]
+    public class RoleStats
+    {
+        [Header("Targeting")]
+        [Tooltip("Never targets flying Shadows, and its splash misses them (Hermes's ground splash; Jack Frost's mines).")]
+        public bool groundOnly = false;
+
+        [Header("Pushback (Io)")]
+        [Tooltip("Meters a hit knocks the Shadow back along the path.")]
+        public float pushbackMeters = 0f;
+        [Tooltip("Physics impulse of the shove (m/s, applied as a velocity change).")]
+        public float pushbackImpulse = 0f;
+
+        [Header("Brawler (Polydeuces)")]
+        [Tooltip("Extra damage per consecutive shot at the same Shadow (0.15 = +15% per stack).")]
+        public float stackBonus = 0f;
+        public int maxStacks = 0;
+
+        [Header("Sniper (Palladion)")]
+        [Tooltip("How many extra Shadows one bullet passes through (0 = it stops at the first).")]
+        public int pierce = 0;
+
+        [Header("Executioner (Nemesis)")]
+        [Tooltip("At or below this fraction of max HP, a hit can kill a normal Shadow instantly.")]
+        [Range(0f, 1f)] public float executeBelow = 0f;
+        [Range(0f, 1f)] public float executeChance = 0f;
+
+        [Header("Debuffer (Cerberus)")]
+        [Tooltip("A cursed Shadow takes this much damage from everyone (1.25 = +25%).")]
+        public float curseMultiplier = 1f;
+        public float curseDuration = 0f;
+
+        [Header("Tank buster (Castor)")]
+        [Tooltip("Shadows with at least this max HP count as heavy.")]
+        public float heavyHP = 0f;
+        [Tooltip("Extra damage against heavy Shadows (1 = double damage).")]
+        public float heavyBonus = 0f;
     }
 
     /// <summary>A S.E.E.S. member who can join the party. Each places exactly one tower: their own Persona.</summary>

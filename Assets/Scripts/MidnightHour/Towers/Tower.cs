@@ -24,6 +24,9 @@ namespace MidnightHour
         LineRenderer aimLine;
         float cooldown;
         float retargetTimer;
+        // Brawler combo: consecutive shots at the same Shadow stack extra damage.
+        Enemy comboTarget;
+        int comboStacks;
         const float TurnSpeed = 720f;
 
         public float EffectiveDamage
@@ -65,7 +68,7 @@ namespace MidnightHour
             cooldown = Mathf.Max(0f, cooldown - dt);
             retargetTimer -= dt;
 
-            if (retargetTimer <= 0f || Target == null || !Target.IsAlive || !InRange(Target))
+            if (retargetTimer <= 0f || Target == null || !RoleEffects.CanAffect(Def, Target) || !InRange(Target))
             {
                 Target = FindTarget();
                 retargetTimer = 0.15f;
@@ -91,10 +94,27 @@ namespace MidnightHour
 
             if (cooldown <= 0f)
             {
-                Projectile.Spawn(this, muzzle.position, launch);
+                Fire(launch);
                 gm.PlaySfx(Def.fireSound, 0.35f);
                 cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
             }
+        }
+
+        void Fire(Vector3 launch)
+        {
+            float damage = EffectiveDamage;
+            float size = 1f;
+            var rs = Def.roleStats;
+            if (Def.role == TowerRole.Brawler && rs.maxStacks > 0)
+            {
+                if (Target == comboTarget) comboStacks = Mathf.Min(comboStacks + 1, rs.maxStacks);
+                else { comboTarget = Target; comboStacks = 0; }
+                damage *= 1f + rs.stackBonus * comboStacks;
+                size = 1f + 0.12f * comboStacks; // the punches visibly grow with the combo
+                if (comboStacks == rs.maxStacks && HUD.Instance != null && Target != null)
+                    HUD.Instance.Float(Target.AimPoint + Vector3.up * (Target.HeightOffset + 1.3f), $"COMBO x{comboStacks + 1}", Def.color, 20, 0.5f);
+            }
+            Projectile.Spawn(this, muzzle.position, launch, damage, size);
         }
 
         /// <summary>Returns the launch velocity and the predicted point the shot is aimed at.</summary>
@@ -135,7 +155,7 @@ namespace MidnightHour
             float bestDistance = -1f;
             foreach (var e in Enemy.All)
             {
-                if (!e.IsAlive || !InRange(e)) continue;
+                if (!RoleEffects.CanAffect(Def, e) || !InRange(e)) continue;
                 if (e.Distance > bestDistance)
                 {
                     best = e;
