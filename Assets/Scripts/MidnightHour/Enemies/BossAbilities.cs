@@ -66,6 +66,8 @@ namespace MidnightHour
             }
             if (best == null) return;
             best.Chain(duration);
+            var gm = GameManager.Instance;
+            if (gm != null) gm.PlaySfx(gm.chainSound, 0.8f);
             Zap.Spawn(enemy.AimPoint, best.transform.position + Vector3.up * 1.5f, ChainColor, 0.18f, 0.6f, 0.15f);
             if (HUD.Instance != null)
                 HUD.Instance.Float(best.transform.position + Vector3.up * 3f, "CHAINED!", ChainColor, 28, 1.2f);

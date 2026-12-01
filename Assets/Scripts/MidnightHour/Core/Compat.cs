@@ -12,7 +12,8 @@ namespace MidnightHour
         AimMode, AimLines, Help, Restart, PanUp, PanDown, PanLeft, PanRight,
         Choice5, Choice6, Choice7, Choice8,  // party select: members 5-8
         Skill1, Skill2, Skill3, SkillSwap,   // skills: party members 1-3 (Q, E, T) and Makoto's Persona Swap (G)
-        Scan                                 // reopen Fuuka's scan of the current floor (Tab)
+        Scan,                                // reopen Fuuka's scan of the current floor (Tab)
+        MusicDown, MusicUp                   // music volume ([ and ])
     }
 
     /// <summary>
@@ -50,6 +51,8 @@ namespace MidnightHour
             new[] { Key.T },                       // Skill3
             new[] { Key.G },                       // SkillSwap
             new[] { Key.Tab },                     // Scan
+            new[] { Key.LeftBracket },             // MusicDown
+            new[] { Key.RightBracket },            // MusicUp
         };
 
         public static bool Down(GameKey k)
@@ -122,6 +125,8 @@ namespace MidnightHour
             new[] { KeyCode.T },
             new[] { KeyCode.G },
             new[] { KeyCode.Tab },
+            new[] { KeyCode.LeftBracket },
+            new[] { KeyCode.RightBracket },
         };
 
         public static bool Down(GameKey k)

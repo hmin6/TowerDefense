@@ -13,6 +13,8 @@ namespace MidnightHour
         public static HUD Instance { get; private set; }
 
         public bool showHelp = true;
+        [Tooltip("Font for headers, banners, buttons and names (set by GameBootstrap; the bundled Bebas Neue by default).")]
+        public Font displayFont;
 
         const float RefHeight = 1080f;
         const float H = RefHeight;
@@ -67,6 +69,7 @@ namespace MidnightHour
         {
             float dt = Time.unscaledDeltaTime;
             bannerAge += dt;
+            noticeAge += dt;
             UpdateFuuka(dt);
             for (int i = floats.Count - 1; i >= 0; i--)
             {
@@ -89,6 +92,25 @@ namespace MidnightHour
             bannerText = text;
             bannerColor = color;
             bannerAge = 0f;
+        }
+
+        // ---- a small notice (e.g. the music volume), top centre, for a moment
+        string notice;
+        float noticeAge = 99f;
+
+        public void Notice(string text)
+        {
+            notice = text;
+            noticeAge = 0f;
+        }
+
+        void DrawNotice()
+        {
+            if (string.IsNullOrEmpty(notice) || noticeAge > 1.4f) return;
+            float a = noticeAge < 1f ? 1f : 1f - (noticeAge - 1f) / 0.4f;
+            Rect r = new Rect((W - 260f) * 0.5f, 196f, 260f, 40f);
+            Fill(r, new Color(0f, 0f, 0f, 0.8f * a));
+            Text(r, notice, sButton, new Color(1f, 1f, 1f, a), false);
         }
 
         // ---- Fuuka, the navigator: one line at a time, queued, each shown long enough to read.
@@ -256,10 +278,13 @@ namespace MidnightHour
             // Fuuka's box stays hidden while the Tab scan is open (her line waits and comes back when it closes).
             if (gm.State != GameState.Briefing && gm.State != GameState.Intro && !gm.ScanOpen) DrawFuuka(gm);
 
+            DrawNotice();
+
             if (gm.IsPaused)
             {
                 Fill(new Rect(0, H * 0.5f - 50, W, 100), new Color(0, 0, 0, 0.7f));
                 Text(new Rect(0, H * 0.5f - 50, W, 100), "PAUSED   -   Space: resume    R: retreat (restart the climb)", sBanner, White);
+                Text(new Rect(0, H * 0.5f + 56, W, 36), $"[ and ]  music volume: {Mathf.RoundToInt(gm.MusicVolume * 100f)}%", sCenter, Gold);
             }
         }
 
@@ -272,6 +297,7 @@ namespace MidnightHour
             sSmall = new GUIStyle(sBody) { fontSize = 16 };
             sTiny = new GUIStyle(sBody) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             sHeader = new GUIStyle(sBody) { fontSize = 28, fontStyle = FontStyle.Bold, wordWrap = false };
+            if (displayFont != null) sHeader.font = displayFont; // titles, banners, floats and buttons below copy sHeader
             sTitle = new GUIStyle(sHeader) { fontSize = 84, fontStyle = FontStyle.BoldAndItalic };
             sTitleCenter = new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter };
             sCenter = new GUIStyle(sBody) { alignment = TextAnchor.UpperCenter };
@@ -279,6 +305,7 @@ namespace MidnightHour
             sFloat = new GUIStyle(sHeader) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
             sButton = new GUIStyle(sHeader) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
             sCardTitle = new GUIStyle(sBody) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
+            if (displayFont != null) sCardTitle.font = displayFont;
             sMini = new GUIStyle(sBody) { fontSize = 14, wordWrap = false, clipping = TextClipping.Clip };
             sMiniWrap = new GUIStyle(sBody) { fontSize = 14 };
             sHint = new GUIStyle(sBody) { wordWrap = false };
@@ -541,7 +568,7 @@ namespace MidnightHour
             return
                 $"[P] Aim: {(gm.pathAwareAim ? "PATH-AWARE" : "LINEAR LEAD")}    [L] Aim lines: {(gm.showAimLines ? "ON" : "OFF")}\n" +
                 $"[F] Speed x{gm.GameSpeed}    [Space] Pause    [WASD] Pan    [Scroll] Zoom\n" +
-                "[Tab] Fuuka's scan of this floor (the game waits)\n" +
+                "[Tab] Fuuka's scan of this floor (the game waits)    [ ] Music volume\n" +
                 "WEAKNESS hit = DOWN.  All down = ALL-OUT ATTACK!";
         }
 

@@ -145,8 +145,15 @@ namespace MidnightHour
         public RoleStats roleStats = new RoleStats();
 
         [Header("Optional art")]
-        [Tooltip("Optional model. If it has children named 'Head' and 'Muzzle' they are used for aiming.")]
+        [Tooltip("Optional figure that stands on the tower's pillar and turns to aim (the bundled Quaternius figures fill this\n" +
+                 "when it's empty). A child named 'Muzzle' is used as the shot origin if it has one.")]
         public GameObject modelPrefab;
+        [Tooltip("Height of the figure in meters (0 = 1.5 m).")]
+        public float modelHeight = 0f;
+        [Tooltip("Turns the figure (degrees) if the model faces the wrong way.")]
+        public float modelYaw = 0f;
+        [Tooltip("How strongly the figure is tinted with this Persona's colour (0 = its own colours).")]
+        [Range(0f, 1f)] public float modelTint = 0.45f;
         public AudioClip fireSound;
     }
 
@@ -322,7 +329,15 @@ namespace MidnightHour
         public Color color = new Color(0.1f, 0.1f, 0.12f);
 
         [Header("Optional art")]
+        [Tooltip("Optional model (the bundled Quaternius monsters fill this when it's empty). It still gets its weakness-coloured eyes.")]
         public GameObject modelPrefab;
+        [Tooltip("Height of the model in meters (0 = the size of the placeholder shape).")]
+        public float modelHeight = 0f;
+        [Tooltip("Turns the model (degrees) if it faces the wrong way along the path.")]
+        public float modelYaw = 0f;
+        [Tooltip("Shadow look: how much of this Shadow's colour shows through the near-black body (0 = pitch black).\n" +
+                 "Treasure Shadows keep their own colours, tinted by this amount.")]
+        [Range(0f, 1f)] public float modelTint = 0.45f;
         public AudioClip deathSound;
 
         // Starter-kit fields, kept only so old scene data migrates into the lists above.
