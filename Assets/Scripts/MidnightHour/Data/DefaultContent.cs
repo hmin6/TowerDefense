@@ -341,9 +341,29 @@ namespace MidnightHour
             return w;
         }
 
+        // Tartarus floor numbers (Tziah I is 114-138F): floor 3 is the 122F Arcane Turrets, floor 5 the 135F Sleeping
+        // Table, and the Jailer's lair sits just below the 139F barrier. The others are spaced in between.
+        static readonly int[] TartarusFloors = { 116, 119, 122, 128, 135, 138 };
+
+        // Fuuka's arrival line for each floor (original writing).
+        static readonly string[] Arrivals =
+        {
+            "The stairs just sealed behind us... and ahead too. Something higher up is locking these floors. Hold here and break this floor's seal. I'll guide you.",
+            "Fast readings on this floor: vehicle-type Shadows. They'll reach you quickly, so save your skills for when they bunch up.",
+            "These Shadows are heavily armoured. And at the very end... three huge readings. Arcane Turrets!",
+            "They're flying on this floor! Ground traps and ground splash won't reach them. Thor, or anything that shoots straight, will.",
+            "Everything at once... and something massive waiting at the end. The Sleeping Table. Stay calm, we've seen all of these before.",
+            "This is it. The source of the seals is right ahead... I can feel its chains on every Persona. Please, everyone, be careful.",
+        };
+
         static FloorDef F(int number, Vector3[] path, params WaveDef[] waves)
         {
             var f = new FloorDef { title = $"Floor {number}" };
+            if (number >= 1 && number <= TartarusFloors.Length)
+            {
+                f.tartarusFloor = TartarusFloors[number - 1];
+                f.fuukaArrival = Arrivals[number - 1];
+            }
             f.pathPoints.AddRange(path);
             f.waves.AddRange(waves);
             for (int i = 0; i < f.waves.Count; i++) f.waves[i].title = $"Floor {number} - wave {i + 1}";

@@ -26,6 +26,35 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #13 Fuuka's lines, story text and the Tziah gold look
+**Time spent:** _(fill in)_
+**Goal:** tell the STORY.md story through Fuuka, and finish the gold Tziah art direction.
+
+### Done
+- **Fuuka's line box** (`HUD.Fuuka`, `GameManager.Fuuka`): one line at a time, queued, each shown for as long as it takes to read. While deploying or fighting, it sits in a strip above the party row (the start button moved to the right of that strip), so it never covers the board. On the menus, it sits near the bottom.
+- **Her lines** (the new `Data/FuukaLines.cs`, original writing):
+  - each floor's arrival line (`FloorDef.fuukaArrival`, editable in the Inspector), also shown at the top of her scan
+  - a weakness callout generated from the scan
+  - "here they come" on the first battle
+  - floor-boss warnings that name the boss's weaknesses
+  - out of SP, seal broken, the Jailer appearing and falling, overrun, retry and victory
+- **Floors in Tartarus:** `FloorDef.tartarusFloor` gives 116F, 119F, 122F (the Arcane Turrets, as in the original), 128F, 135F (the Sleeping Table) and 138F (just below the barrier). It shows as "Floor 3 · 122F" on the status panel, the scan and the banners.
+- **Briefing:** the STORY.md §1 premise (September, Tziah, the chains, the seals breaking floor by floor).
+- **Gold look:** a gold-black sky and fog, a warm gold light ("Tartarus Light"), and warm ambient light. Ground, path, corridors and the holdout were done in #25.
+- No Nights, Clock Tower, Full Moon or Dark Hour text is left. `ContentVersion` 10 (stepwise: the sky colour plus the floor data).
+- README: the premise and a Fuuka A+ bullet.
+
+### Problems & fixes
+- Fuuka needed room that never covers the board, so the strip above the party row is now part of the HUD's reserved area, and the camera frames above it.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #14 bonds between floors
+
+---
+
 ## 2026-11-30: #12 The Jailer
 **Time spent:** _(fill in)_
 **Goal:** the original floor-6 boss replaces the Reaper: it chains towers and summons Shadows.

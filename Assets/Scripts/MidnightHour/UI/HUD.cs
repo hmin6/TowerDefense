@@ -67,6 +67,7 @@ namespace MidnightHour
         {
             float dt = Time.unscaledDeltaTime;
             bannerAge += dt;
+            UpdateFuuka(dt);
             for (int i = floats.Count - 1; i >= 0; i--)
             {
                 floats[i].age += dt;
@@ -89,6 +90,50 @@ namespace MidnightHour
             bannerColor = color;
             bannerAge = 0f;
         }
+
+        // ---- Fuuka, the navigator: one line at a time, queued, each shown long enough to read.
+        readonly List<string> fuukaQueue = new List<string>();
+        string fuukaLine;
+        float fuukaAge, fuukaLife;
+
+        public void Fuuka(string line, bool interrupt = false)
+        {
+            if (interrupt)
+            {
+                fuukaQueue.Clear();
+                ShowFuuka(line);
+                return;
+            }
+            if (fuukaLine == null) ShowFuuka(line);
+            else
+            {
+                if (fuukaQueue.Count >= 2) fuukaQueue.RemoveAt(0); // keep the newest
+                fuukaQueue.Add(line);
+            }
+        }
+
+        void ShowFuuka(string line)
+        {
+            fuukaLine = line;
+            fuukaAge = 0f;
+            fuukaLife = Mathf.Clamp(2.5f + line.Length * 0.045f, 3.5f, 9f);
+        }
+
+        void UpdateFuuka(float dt)
+        {
+            if (fuukaLine == null) return;
+            fuukaAge += dt;
+            if (fuukaAge < fuukaLife) return;
+            fuukaLine = null;
+            if (fuukaQueue.Count > 0)
+            {
+                ShowFuuka(fuukaQueue[0]);
+                fuukaQueue.RemoveAt(0);
+            }
+        }
+
+        /// <summary>The line Fuuka is saying right now (null if none).</summary>
+        public string FuukaLine { get { return fuukaLine; } }
 
         // ------------------------------------------------------------ Free screen area (for the camera, #22)
 
@@ -199,6 +244,8 @@ namespace MidnightHour
                 case GameState.Victory: DrawEnd(gm, true); break;
                 case GameState.GameOver: DrawEnd(gm, false); break;
             }
+
+            if (gm.State != GameState.Briefing) DrawFuuka(gm);
 
             if (gm.IsPaused)
             {
@@ -437,7 +484,7 @@ namespace MidnightHour
                 Fill(panel, Panel);
                 Fill(new Rect(panel.x, panel.yMax - 8, panel.width, 8), Red);
 
-                string floorTitle = gm.CurrentFloor != null ? gm.FloorTitle(gm.FloorIndex) : "Tartarus";
+                string floorTitle = gm.CurrentFloor != null ? gm.FloorLabel(gm.FloorIndex) : "Tartarus";
                 Text(new Rect(36, 26, 500, 40), floorTitle.ToUpperInvariant(), sHeader, White);
 
                 string phase;
@@ -519,7 +566,7 @@ namespace MidnightHour
         // the party row above them, and the start button above both.
         const float BarBottom = 16f, MiniH = 80f, MiniGap = 8f, MiniMaxW = 190f, MiniPad = 48f; // pad leaves room for the cost
         const float PartyCardW = 330f, PartyCardH = 104f, PartyGap = 14f, RowLabelH = 24f;
-        const float SkillH = 34f, MakotoLabelH = 32f;
+        const float SkillH = 34f, MakotoLabelH = 32f, FuukaStripH = 76f;
 
         struct BarLayout
         {
@@ -557,7 +604,7 @@ namespace MidnightHour
             float above = L.makotoCount > 0 ? L.makotoTop - MakotoLabelH - 6f : L.makotoTop;
             L.skillY = L.members > 0 ? above - SkillH : above;
             L.partyY = L.members > 0 ? L.skillY - 4f - PartyCardH : above;
-            L.startY = (L.members > 0 ? L.partyY - RowLabelH : L.partyY) - 10f - 60f;
+            L.startY = (L.members > 0 ? L.partyY - RowLabelH : L.partyY) - 8f - FuukaStripH;
             return L;
         }
 
@@ -806,10 +853,45 @@ namespace MidnightHour
             }
         }
 
+        const float StartW = 470f;
+
         void DrawStartButton(GameManager gm)
         {
-            Rect r = new Rect((W - 500f) * 0.5f, LayoutBar(gm).startY, 500f, 60f);
+            // Right side of the strip above the party row; Fuuka's box takes the left.
+            Rect r = new Rect(W - StartW - 24f, LayoutBar(gm).startY + 8f, StartW, 60f);
             if (Button(r, ">>  FACE THE SHADOWS   [Enter]", Red, White)) gm.StartBattle();
+        }
+
+        static readonly Color FuukaTeal = new Color(0.45f, 0.9f, 0.85f);
+
+        /// <summary>
+        /// Fuuka's line box. While deploying or fighting it sits in the strip above the party row (left of the
+        /// start button), so it never covers the board; on the full-screen menus it sits near the bottom.
+        /// </summary>
+        void DrawFuuka(GameManager gm)
+        {
+            if (fuukaLine == null) return;
+            float t = fuukaAge / Mathf.Max(0.1f, fuukaLife);
+            float a = Mathf.Clamp01(fuukaAge / 0.2f) * (t > 0.9f ? 1f - (t - 0.9f) / 0.1f : 1f);
+            Rect r;
+            if (gm.CanPlaceNow && gm.Towers.Count > 0)
+            {
+                float y = LayoutBar(gm).startY;
+                r = new Rect(16f, y, Mathf.Min(980f, W - StartW - 64f), FuukaStripH);
+            }
+            else
+            {
+                float w = Mathf.Min(1000f, W - 80f);
+                r = new Rect((W - w) * 0.5f, H - 132f, w, FuukaStripH + 10f);
+            }
+            float textH = sSmall.CalcHeight(new GUIContent(fuukaLine), r.width - 150f);
+            if (textH + 16f > r.height) r = new Rect(r.x, r.yMax - textH - 16f, r.width, textH + 16f); // grows upward
+            Block(r);
+            Fill(r, new Color(0.02f, 0.05f, 0.06f, 0.9f * a));
+            Fill(new Rect(r.x, r.y, 8, r.height), new Color(FuukaTeal.r, FuukaTeal.g, FuukaTeal.b, a));
+            Text(new Rect(r.x + 20, r.y + 8, 120, 24), "FUUKA", sCardTitle, new Color(FuukaTeal.r, FuukaTeal.g, FuukaTeal.b, a));
+            Text(new Rect(r.x + 20, r.y + 30, 120, 20), "navigator", sMini, new Color(0.7f, 0.8f, 0.8f, a));
+            Text(new Rect(r.x + 140, r.y + 8, r.width - 150, r.height - 12), fuukaLine, sSmall, new Color(1f, 1f, 1f, a));
         }
 
         void DrawBanner()
@@ -851,12 +933,13 @@ namespace MidnightHour
 
             const float w = 980f;
             string story =
-                "S.E.E.S. is climbing Tartarus, through the Tziah block. Partway up, the stairs seal shut behind " +
-                "and ahead: a powerful Shadow higher up has locked the floors and is sending its Shadows to wear the team down.\n\n" +
-                "Deploy Personas around the team's position to hold out. Every Shadow has a weakness (its glowing eyes): " +
-                "hit it to knock the Shadow DOWN and earn that tower ONE MORE shot. Knock them all down at once for an " +
-                "ALL-OUT ATTACK. Clear every wave on a floor to break its seal and climb on.\n\n" +
-                "Break all six seals. If a single Shadow reaches the team, S.E.E.S. is overrun.";
+                "September. S.E.E.S. is climbing Tartarus through Tziah, the golden block. Partway up, the stairs seal shut " +
+                "behind them and ahead: a powerful Shadow higher up has locked the floors with its chains, and it's sending " +
+                "its Shadows to wear the team down. Its hold even suppresses their Personas.\n\n" +
+                "Each floor's seal breaks only when its waves are cleared. Deploy Personas around the team's position, " +
+                "hit every Shadow's weakness (the colour of its eyes) to knock it DOWN, and climb floor by floor to the " +
+                "Shadow behind it all. Fuuka will navigate.\n\n" +
+                "If a single Shadow reaches the team, S.E.E.S. is overrun.";
             Text(new Rect((W - w) * 0.5f, 400f, w, 300f), story, sCenter, White);
 
             if (Button(new Rect((W - 380f) * 0.5f, 760f, 380f, 72f), "START   [Enter]", Red, White)) gm.BeginGame();
@@ -943,7 +1026,7 @@ namespace MidnightHour
             Dim();
             bool breather = gm.ScanIsBreather;
             int floor = gm.FloorIndex;
-            string floorTitle = gm.FloorTitle(floor);
+            string floorTitle = gm.FloorLabel(floor);
             Slanted(-3f, new Vector2(W * 0.5f, 150f), () =>
             {
                 Fill(new Rect(-100f, 90f, W + 200f, 120f), Red);
@@ -956,9 +1039,12 @@ namespace MidnightHour
 
             var scan = gm.ScanFloor(floor);
             int waves = floor < gm.Floors.Count ? gm.Floors[floor].waves.Count : 0;
+            // Fuuka's read on the floor ahead, under the header.
+            string arrival = floor < gm.Floors.Count ? gm.Floors[floor].fuukaArrival : "";
             const float rowH = 58f, headH = 56f;
             float w = Mathf.Min(1120f, W - 80f);
-            Rect panel = new Rect((W - w) * 0.5f, 240f, w, headH + Mathf.Max(1, scan.Count) * rowH + 14f);
+            float lineH = string.IsNullOrEmpty(arrival) ? 0f : sSmall.CalcHeight(new GUIContent("FUUKA:  " + arrival), w - 40f) + 10f;
+            Rect panel = new Rect((W - w) * 0.5f, 240f, w, headH + lineH + Mathf.Max(1, scan.Count) * rowH + 14f);
             Block(panel);
             Fill(panel, Panel);
             Fill(new Rect(panel.x, panel.y, panel.width, 5), Gold);
@@ -967,6 +1053,11 @@ namespace MidnightHour
                  sCardTitle, Gold);
 
             float y = panel.y + headH;
+            if (lineH > 0f)
+            {
+                Text(new Rect(panel.x + 20, y - 6, w - 40, lineH), "FUUKA:  " + arrival, sSmall, FuukaTeal);
+                y += lineH;
+            }
             if (scan.Count == 0)
                 Text(new Rect(panel.x + 20, y + 16, w - 40, 26), "No Shadows detected.", sSmall, Grey);
             float nameW = w * 0.26f, statW = w * 0.2f, weakW = w * 0.3f;
