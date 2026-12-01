@@ -301,6 +301,9 @@ namespace MidnightHour
         public ShadowRank rank = ShadowRank.Normal;
         [Tooltip("Immune to ailments (STORY.md: the Sleeping Table): slow, freeze, stun, curse and instant kill. Knockdowns still work.")]
         public bool blocksAilments = false;
+        [Tooltip("Treasure Shadows: the fraction of the path at which it escapes (vanishes) instead of reaching the team.\n" +
+                 "0 = never. Any Shadow that does reach the team ends the game (requirement C).")]
+        [Range(0f, 1f)] public float escapeAt = 0f;
 
         [Header("Boss abilities (the Jailer, STORY.md §4)")]
         [Tooltip("Seconds between chaining one tower (0 = never).")]
