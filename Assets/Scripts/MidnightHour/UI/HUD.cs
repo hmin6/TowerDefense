@@ -122,6 +122,8 @@ namespace MidnightHour
         void UpdateFuuka(float dt)
         {
             if (fuukaLine == null) return;
+            var gm = GameManager.Instance;
+            if (gm != null && gm.ScanOpen) return; // hidden behind the scan: don't let her line time out unseen
             fuukaAge += dt;
             if (fuukaAge < fuukaLife) return;
             fuukaLine = null;
@@ -223,9 +225,9 @@ namespace MidnightHour
                 DrawFloats(cam);
             }
 
-            // The status panel (floor, phase, FIELD, SHADOWS) belongs to the floor. The party screens have their own
-            // full-width banner over the same spot, so it's hidden there and comes back once the party is confirmed.
-            if (gm.State != GameState.Briefing && gm.State != GameState.PartySelect) DrawStatus(gm);
+            // The status panel (floor, phase, FIELD, SHADOWS) belongs to the floor: it only shows during deploy and
+            // battle. Every full-screen menu (intro, scans, bond, party, victory / defeat) has its own banner over that spot.
+            if (gm.CanPlaceNow) DrawStatus(gm);
             DrawBossBar();
 
             if (gm.CanPlaceNow && !gm.ScanOpen)
@@ -251,7 +253,8 @@ namespace MidnightHour
             }
 
             if (gm.ScanOpen) DrawScanOverlay(gm);
-            if (gm.State != GameState.Briefing && gm.State != GameState.Intro) DrawFuuka(gm);
+            // Fuuka's box stays hidden while the Tab scan is open (her line waits and comes back when it closes).
+            if (gm.State != GameState.Briefing && gm.State != GameState.Intro && !gm.ScanOpen) DrawFuuka(gm);
 
             if (gm.IsPaused)
             {
