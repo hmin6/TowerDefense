@@ -279,3 +279,4 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #14 | The breather talk happens before the party swap, so it's with someone who just fought on that floor. | GameState.Bond |
 | #26 | Tutorial prompts show once per session (not after Retry floor, and not again after a Retreat); the two important ones run the game at 0.2x for 1.6 s instead of pausing. | Tutorial |
 | #26 | Retreat goes straight to the party screen without replaying the intro. | GameManager.BeginGame |
+| #15 | The Opulent Hand runs the normal path; reaching the end means it escaped (not an overrun). 35% chance per floor, appears 6-20 s into the battle while waves are still running, +40 SP to every party member and Makoto. | GameManager Opulent Hand |

@@ -11,7 +11,8 @@ namespace MidnightHour
     {
         // Indices into Enemies(), used by the floors below. Order = STORY.md §3, floor by floor.
         public const int Maya = 0, Sigil = 1, Drive = 2, Wheel = 3, Knight = 4, Turret = 5, Tiara = 6, Idol = 7,
-                         Twins = 8, Mother = 9, Relic = 10, Magus = 11, Musha = 12, Table = 13, Jailer = 14;
+                         Twins = 8, Mother = 9, Relic = 10, Magus = 11, Musha = 12, Table = 13, Jailer = 14,
+                         OpulentHand = 15; // the treasure Shadow (#15): never in a wave, it appears by chance
 
         /// <summary>Field limit per floor (STORY.md §2): the closer to the Jailer, the stricter.</summary>
         public static List<int> FieldLimits()
@@ -94,6 +95,9 @@ namespace MidnightHour
                   PrimitiveType.Capsule, new Vector3(1.1f, 1.2f, 1.1f), new Color(0.3f, 0.3f, 0.32f)),
                 table,
                 jailer,
+                // Treasure (#15, optional): a rare, fast Shadow with no weaknesses that runs for the exit.
+                S("Opulent Hand", 140f, 6.4f, None, None,
+                  PrimitiveType.Sphere, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.95f, 0.75f, 0.2f), ShadowMovement.Fast, ShadowRank.Treasure),
             };
         }
 

@@ -25,6 +25,9 @@ namespace MidnightHour
         public const string Victory = "The last lock is gone... The stairs are free! We made it out, everyone. I'm so proud of you all.";
         public const string BossAppears = "That's it, the one holding the chains! Every seal we broke was one of its locks. It's going to bind your Personas, so keep moving!";
         public const string BossFalls = "Its chains are shattering! The seal on Tartarus is breaking!";
+        public const string TreasureAppears = "Wait, that reading... a treasure Shadow! The Opulent Hand! It's fast, and it's running for the exit. Catch it!";
+        public const string TreasureEscaped = "It got away... Don't worry, it was only running, not attacking us.";
+        public const string TreasureCaught = "You caught it! It was carrying so much... everyone's SP is up!";
         public const string FirstBattle = "Here they come! Watch their eyes: that colour is the weakness I scanned.";
 
         /// <summary>A floor boss is coming (Arcane Turrets, the Sleeping Table): its name and weaknesses.</summary>

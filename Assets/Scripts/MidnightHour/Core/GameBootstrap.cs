@@ -54,6 +54,12 @@ namespace MidnightHour
         [Tooltip("Makoto's one skill: Persona Swap. Its SP cost is the incoming Persona's placement cost.")]
         public SkillDef personaSwap = DefaultContent.PersonaSwap();
 
+        [Header("Opulent Hand (#15, optional)")]
+        [Tooltip("Chance per floor that the treasure Shadow shows up and runs for the exit.")]
+        [Range(0f, 1f)] public float opulentHandChance = 0.35f;
+        [Tooltip("SP every party member and Makoto get for defeating it.")]
+        public int opulentHandSP = 40;
+
         [Header("Story (#26)")]
         [Tooltip("Fuuka's story intro after the briefing (skippable with Esc).")]
         public bool playIntro = true;
@@ -100,7 +106,8 @@ namespace MidnightHour
         //   v8 (#11): the members' signature skills.
         //   v9 (#12): the Jailer replaces the Reaper as floor 6's boss.
         //   v10 (#13): Tartarus floor numbers and Fuuka's arrival lines; the gold-black sky.
-        const int ContentVersion = 10;
+        //   v11 (#15): the Opulent Hand (appended to the Enemies list).
+        const int ContentVersion = 11;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -185,6 +192,8 @@ namespace MidnightHour
 
             systems.AddComponent<SkillSystem>();
             gm.playIntro = playIntro;
+            gm.opulentHandChance = opulentHandChance;
+            gm.opulentHandSP = opulentHandSP;
             systems.AddComponent<Tutorial>().enabledThisRun = tutorial;
             var placer = systems.AddComponent<TowerPlacer>();
             placer.mapHalfExtents = boardHalfSize - Vector2.one * 0.8f;
