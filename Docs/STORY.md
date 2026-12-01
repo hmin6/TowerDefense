@@ -262,3 +262,5 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #7 | Oberon's chain jumps deal damage (and can knock down) but don't repeat other on-hit effects. | RoleEffects.Chain |
 | #8 | Jack Frost lobs mines onto his stretch of corridor when no Shadow is in range, but only during a battle (no stockpiling in the deploy phase). Up to 4 mines, 20 s each. | Tower.PlantIdleMine |
 | #8 | Shiisaa's 'close to the team' means the last 14 m of path. | RoleStats.lastLineMeters |
+| #9 | Thoth regenerates SP only during a battle, not in the deploy phase (no waiting for SP before starting the waves). | GameManager.RegenerateSP |
+| #9 | Sarasvati's aura speeds up the other towers, not herself. | RoleEffects.SupportBonusAt |

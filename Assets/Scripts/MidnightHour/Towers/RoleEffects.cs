@@ -24,6 +24,41 @@ namespace MidnightHour
             return true;
         }
 
+        /// <summary>
+        /// Sarasvati's fire-rate bonus for a tower standing at <paramref name="pos"/>: the best aura covering it
+        /// (auras don't stack), and never her own.
+        /// </summary>
+        public static float SupportBonusAt(Vector3 pos, Tower self)
+        {
+            float best = 0f;
+            foreach (var t in Tower.All)
+            {
+                if (t == null || t == self || t.Def == null || t.Def.role != TowerRole.SupportAura) continue;
+                if (t.IsChained) continue;
+                var rs = t.Def.roleStats;
+                if (FlatDistance(t.transform.position, pos) <= rs.auraRadius) best = Mathf.Max(best, rs.auraFireRateBonus);
+            }
+            return best;
+        }
+
+        /// <summary>True if a Shadow at <paramref name="pos"/> stands in Lakshmi's aura (its resistances don't apply).</summary>
+        public static bool ResistBrokenAt(Vector3 pos)
+        {
+            foreach (var t in Tower.All)
+            {
+                if (t == null || t.Def == null || t.Def.role != TowerRole.ResistanceBreaker || t.IsChained) continue;
+                if (FlatDistance(t.transform.position, pos) <= t.Def.roleStats.auraRadius) return true;
+            }
+            return false;
+        }
+
+        static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
         /// <summary>Damage before weakness / resist, including role bonuses against this particular Shadow.</summary>
         public static float DamageAgainst(TowerDef def, Enemy e, float baseDamage)
         {

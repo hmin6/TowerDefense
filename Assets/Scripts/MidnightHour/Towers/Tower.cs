@@ -34,10 +34,19 @@ namespace MidnightHour
             get { var gm = GameManager.Instance; return gm != null ? gm.EffectiveDamage(Def) : Def.damage; }
         }
 
+        /// <summary>Fire rate with bonds and Sarasvati's aura (if this tower stands in it).</summary>
         public float EffectiveFireRate
         {
-            get { var gm = GameManager.Instance; return gm != null ? gm.EffectiveFireRate(Def) : Def.fireRate; }
+            get
+            {
+                var gm = GameManager.Instance;
+                float rate = gm != null ? gm.EffectiveFireRate(Def) : Def.fireRate;
+                return rate * (1f + RoleEffects.SupportBonusAt(transform.position, this));
+            }
         }
+
+        /// <summary>True while the Jailer's chains hold this tower (#12). Placeholder until then.</summary>
+        public bool IsChained { get { return false; } }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -52,7 +61,22 @@ namespace MidnightHour
             aimLine.positionCount = 2;
             aimLine.enabled = false;
             cooldown = 0.25f;
+
+            // Aura towers (Sarasvati, Lakshmi) show their aura as a ring on the ground.
+            if (def.roleStats.auraRadius > 0f)
+            {
+                auraRing = VisualFactory.Line(transform, new Color(def.color.r, def.color.g, def.color.b, 0.55f), 0.08f, "Aura Ring");
+                VisualFactory.SetCircle(auraRing, transform.position, def.roleStats.auraRadius);
+            }
+            // A glowing disc at the base, lit while Sarasvati's aura speeds this tower up.
+            buffMarker = VisualFactory.Prim(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.22f, 0f), new Vector3(1.7f, 0.02f, 1.7f),
+                                            new Color(0.55f, 0.95f, 0.85f), 1.5f, false, "Aura Buff");
+            buffMarker.SetActive(false);
         }
+
+        LineRenderer auraRing;
+        GameObject buffMarker;
+        float spFloatTimer;
 
         void Update()
         {
@@ -67,6 +91,18 @@ namespace MidnightHour
             float dt = Time.deltaTime;
             cooldown = Mathf.Max(0f, cooldown - dt);
             retargetTimer -= dt;
+
+            if (buffMarker != null) buffMarker.SetActive(RoleEffects.SupportBonusAt(transform.position, this) > 0f);
+            if (Def.role == TowerRole.SpBattery && gm.State == GameState.Battle && Def.roleStats.spPerSecond > 0f)
+            {
+                // Thoth's regeneration itself runs in GameManager; this just shows it.
+                spFloatTimer -= dt;
+                if (spFloatTimer <= 0f && HUD.Instance != null)
+                {
+                    spFloatTimer = 2f;
+                    HUD.Instance.Float(head.position + Vector3.up * 0.9f, $"+{Def.roleStats.spPerSecond * 2f:0} SP", new Color(0.55f, 0.75f, 1f), 20, 1.1f);
+                }
+            }
 
             // Melchizedek has no projectile and no aim: he pulses around himself.
             if (Def.role == TowerRole.Pulse)

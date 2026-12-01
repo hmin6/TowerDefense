@@ -75,7 +75,8 @@ namespace MidnightHour
         //   v3 (#6):  the member Personas got their role stats (pushback, combo, pierce, execute, curse, heavy).
         //   v4 (#7):  Makoto's attackers got theirs (chain lightning, multishot, interceptor, anti-air).
         //   v5 (#8):  Jack Frost's mines, Melchizedek's pulse and Shiisaa's last line.
-        const int ContentVersion = 5;
+        //   v6 (#9):  Sarasvati's and Lakshmi's auras, Thoth's SP regeneration.
+        const int ContentVersion = 6;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>

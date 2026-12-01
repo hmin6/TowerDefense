@@ -185,6 +185,7 @@ namespace MidnightHour
 
             if (State == GameState.Battle)
             {
+                RegenerateSP(Time.deltaTime);
                 CheckAllOutAttack();
                 if (WaveGapTimer > 0f)
                 {
@@ -595,6 +596,24 @@ namespace MidnightHour
 
         public float EffectiveDamage(TowerDef d) { return d.damage * (1f + rankDamageBonus * RankFor(d.element)); }
         public float EffectiveFireRate(TowerDef d) { return d.fireRate * (1f + rankFireRateBonus * RankFor(d.element)); }
+
+        // ------------------------------------------------------------ Thoth (SP battery)
+
+        float spCarry;
+
+        /// <summary>Thoth regenerates SP while he's on the field during a battle (STORY.md §5).</summary>
+        void RegenerateSP(float dt)
+        {
+            foreach (var t in Tower.All)
+                if (t != null && t.Def != null && t.Def.role == TowerRole.SpBattery && !t.IsChained)
+                    spCarry += t.Def.roleStats.spPerSecond * dt;
+            int whole = Mathf.FloorToInt(spCarry);
+            if (whole > 0)
+            {
+                SP += whole;
+                spCarry -= whole;
+            }
+        }
 
         // ------------------------------------------------------------ All-Out Attack
 
