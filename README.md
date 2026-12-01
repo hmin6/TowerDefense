@@ -5,17 +5,16 @@
 **Course:** Video Game Design and Development, Fall 2026, Assignment 2 (Tower Defense)
 **Requirements targeted:** CSCI 780 (graduate), aiming for **A+**
 **Engine:** Unity (3D physics)
-**Author:** _Your Name_ (_your GitHub handle_)
+**Author:** Harrison Min ([hmin6](https://github.com/hmin6))
 
-![Gameplay screenshot](Docs/screenshot.png)
-<!-- Take a screenshot in Play mode and save it as Docs/screenshot.png -->
+![Gameplay screenshot: Floor 1 in battle, with Fuuka's line, the party and Makoto's cards, and a Shadow knocked DOWN](Docs/screenshot.png)
 
 ---
 
 ## Quick start
 
-1. Open the project in **Unity 6 LTS** (6000.0+). Unity 2022.3 LTS also works.
-   Built-in, URP and HDRP are all supported because the game clones the pipeline's default material.
+1. Open the project in **Unity 6** (built and tested with **6000.6.7f1**, using URP).
+   The code never picks a shader by name (it clones the pipeline's default material), but only URP has been tested.
 2. Open `Assets/Scenes/Main.unity` and press **Play**.
 
 **First-time scene setup** (only once, if `Main.unity` doesn't exist yet):
@@ -33,11 +32,11 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 |---|---|---|---|
 | C | Player can place towers | Pick a party (Makoto + 3 S.E.E.S. members), then press 1-3 for a member's Persona or 4 to cycle Makoto's Personas (or click a card), and left-click the ground. A ghost previews the spot (green = valid, red = blocked). | `Towers/TowerPlacer.cs`, `GameManager.ConfirmParty`, `GameManager.TryBuildTower` |
 | C | Towers fire continuously at a set rate | Each tower has a `fireRate` (shots/sec) cooldown and fires whenever a target is in range. | `Towers/Tower.cs` (`Update`) |
-| C | Towers aim directly at an enemy | The head turns to the shot direction every frame and targets the in-range Shadow that is furthest along the path. | `Tower.FindTarget`, `Tower.Update` |
+| C | Towers aim directly at an enemy | Every frame the tower's head turns to the shot direction (its Persona figure turns with it) and targets a Shadow in range: by default the one furthest along the path, while some roles pick differently (Valkyrie the fastest, Thor flyers first, Shiisaa only Shadows near the team). Melchizedek is a pulse with no aim. | `Tower.FindTarget`, `RoleEffects.TargetScore`, `Tower.Update` |
 | C | Enemies travel predetermined **non-straight** paths | Each of the six floors has its **own winding Tziah I layout** (an S, long switchbacks, spirals, zigzag halls, a snake). Its control points are smoothed with a **Catmull-Rom spline**. | `Map/EnemyPath.cs`, `DefaultContent.Floors` (`Layout1-6`) |
 | C | Game ends when an enemy completes its path | The first Shadow to reach the end of the path (the team's position) ends the game immediately: **S.E.E.S. is overrun**. You then choose **Retry floor** (same party, this floor again) or **Retreat** (start the climb over). | `Enemy.ReachedGoal`, `GameManager.EnemyReachedGoal` |
 | B | ≥2 tower types with different rate of fire, projectile speed **and** tower height | **19 Persona towers**, each with its own rate, projectile speed and height (hover a card to see them). Melchizedek pulses with no projectile, so he doesn't count in the projectile-speed comparison; the other 18 all fire projectiles at different speeds. For example: Polydeuces (4.0/s, 32 m/s, 1.0 m), Penthesilea (1.1/s, 16 m/s, 2.4 m), Palladion (0.8/s, 45 m/s, 3.4 m), Hermes (0.5/s, 9 m/s arc, 4.0 m). | `Data/DefaultContent.cs` (`Members`, `MakotoPersonas`) |
-| B | Text overlay clearly explains tower placement | A "HOW TO PLACE TOWERS" panel is always on screen (toggle with H). Tooltips at the cursor explain *why* a spot is blocked. | `UI/HUD.cs` (`DrawHelp`, `DrawPlacementHint`) |
+| B | Text overlay clearly explains tower placement | A "HOW TO PLACE TOWERS" panel is on screen by default (H hides or shows it). Tooltips at the cursor explain *why* a spot is blocked. | `UI/HUD.cs` (`DrawHelp`, `DrawPlacementHint`) |
 | B | Limited number of towers | Placing a Persona costs its **owner's own SP**, and the **field limit** caps the towers on the field per floor: **8, 7, 6, 6, 5, 4** (the Jailer's seal tightens as you climb), and nothing raises it. Each Persona can be on the field once. Towers don't carry over: every floor has its own layout and starts with an empty field, so you redeploy within its limit. Press X on a tower to dismiss it. | `GameManager.FieldLimit`, `GameManager.PlacementBlockReason`, `GameManager.ClearField` |
 | B | Towers aim at the **predicted** location from current velocity and position | The closed-form quadratic intercept for straight shots, and a ballistic solver for arcing shots. Press **L** to see the lead lines. | `Towers/Aiming.cs`, `Tower.ComputeShot` |
 | A | Multiple enemy types with different speed and HP | **14 Tziah I Shadows + the Jailer + the Opulent Hand**, and every type has its own HP and its own speed (no two share either; the numbers are placeholders to tune in playtesting). The roster includes **fast** vehicles (Killer Drive 5.6 m/s, Brave Wheel 4.8 m/s), **flying** Shadows that hover above the path (Writhing Tiara, Tranquil Idol), a physical-resistant tank (Champion Knight), floor bosses (3× Arcane Turret at 600 HP, the Sleeping Table at 1500 HP), and **the Jailer** (3200 HP), an original final boss. | `Data/DefaultContent.cs` (`Enemies`, `Floors`), `Enemies/Enemy.cs` (`RideHeight`) |
@@ -51,7 +50,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
   - **Knockdown (real physics):** a weakness hit switches the Shadow from a kinematic to a dynamic Rigidbody and launches it with an impulse and torque. When the stun ends it recovers and walks back onto the path.
   - **ONE MORE!:** a tower that knocks a Shadow down gets an instant extra shot.
   - **ALL-OUT ATTACK!:** when every Shadow on the field is knocked down at once, they all take 50% of their max HP, with a screen shake.
-- **Ballistic predictive aim:** the Agi Inferno fires a gravity-affected Rigidbody. The solver iterates the flight time against the target's predicted position. It then **corrects for PhysX's semi-implicit Euler integration** (−½·g·Δt), so the simulated shell actually lands where the math says.
+- **Ballistic predictive aim:** Hermes's fireballs and Jack Frost's lobbed mines are gravity-affected Rigidbodies. The solver iterates the flight time against the target's predicted position. It then **corrects for PhysX's semi-implicit Euler integration** (−½·g·Δt), so the simulated shell actually lands where the math says.
 - **Path-aware aim mode (toggle P):** instead of linear lead, towers predict *along the spline*, so they hit Shadows rounding corners. The assignment's "current velocity" version stays the default, and you can switch modes live to compare them.
 - **19 tower roles, no overlaps (STORY.md §5).** Every hit goes through one role pipeline (`RoleEffects.Hit`), whether it comes from a bullet, an explosion or a projectile-less attack.
   - **Io (pushback):** wind arrows shove a Shadow back along the path with a real physics impulse (a dynamic Rigidbody), and it recovers onto the path from its new, earlier spot.
@@ -99,7 +98,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 - **Fuuka, the navigator:** her line box sits in a strip above the party row, so it never covers the board. She speaks on each floor's arrival (its own line), calls out the scanned weaknesses, warns when a floor boss comes (naming its weaknesses) and when S.E.E.S. is out of SP, and reacts to the seal breaking, the Jailer, defeat, a retry and victory. Floors show their Tartarus number (116F to 138F). Her scan of the current floor can be reopened any time during deploy or battle (Tab, or the SCAN button), and the game waits while it's open. On every party screen, the same button and key show the floor ahead (Floor 1 before the climb, the **next** floor at a breather), so you can pick members that counter it.
 - **Tartarus look and sound:** every Shadow is a near-black, slightly glossy body trailing dark smoke, wearing a simple blue mask (an original design) whose eyes glow in its weakness colour. Every Persona has an aura in its colour (rising motes and a soft light), and flares with blue flame when it fires or its owner uses a skill. The music follows the phase: eerie while deploying, tense in battle, heavy when the Jailer appears.
 - **Physics juice:** splash damage with `AddExplosionForce`, death shards, swept sphere-cast collisions (fast shots never tunnel), screen shake, trails and flashes.
-- **Quality of life:** game speed ×1/×2/×3, pause, restart without reloading the scene, camera pan and zoom, a range ring while placing, and health bars with weakness and slow indicators.
+- **Quality of life:** game speed ×1/×2/×3, pause, restart without reloading the scene, camera pan and zoom, a range ring while placing, health bars with a pip for each weakness and each ailment (slow, curse, stun / freeze, resistances broken), and music volume on **[** / **]**.
 - **Adaptive camera framing:** the camera solves for the position that fits each floor's whole path, spawn and goal inside the screen area the HUD leaves free, at any aspect ratio (16:9, 16:10, 4:3, 21:9, free aspect). It re-frames when the window is resized, the help overlay is toggled, the tower bar grows or the floor changes.
 - **Data-driven:** every tower, enemy and wave is editable in the Inspector, and any of them can take a custom model prefab.
 
@@ -134,7 +133,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 
 ## How the predictive aiming works
 
-**Straight projectiles** (every Persona except Hermes). Find the time `t` when a projectile with speed `s` meets a target at `P + V·t`:
+**Straight projectiles** (every Persona except Hermes and Jack Frost, who lob, and Melchizedek, who has no projectile). Find the time `t` when a projectile with speed `s` meets a target at `P + V·t`:
 
 ```
 |P + V·t − S| = s·t   →   (V·V − s²)t² + 2(D·V)t + D·D = 0,   D = P − S
@@ -142,7 +141,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 
 Take the smallest positive root. The aim point is `P + V·t`.
 
-**Ballistic projectiles** (Hermes). The horizontal speed is fixed. Iterate the flight time `T = horizontalDistance(S, P + V·T) / speed` a few times, then solve the launch velocity exactly:
+**Ballistic projectiles** (Hermes, Jack Frost). The horizontal speed is fixed. Iterate the flight time `T = horizontalDistance(S, P + V·T) / speed` a few times, then solve the launch velocity exactly:
 
 ```
 v0 = (A − S)/T − ½·g·T − ½·g·Δt      (last term cancels Euler integration drift)
@@ -156,14 +155,18 @@ v0 = (A − S)/T − ½·g·T − ½·g·Δt      (last term cancels Euler integ
 
 ```
 Assets/Scripts/MidnightHour/
-├── Core/          GameBootstrap (scene builder), GameManager (rules/flow), VisualFactory, Compat (input/physics shims)
-├── Data/          TowerDef / MemberDef / EnemyDef / WaveDef + DefaultContent (all the numbers)
+├── Core/          GameBootstrap (scene builder), GameManager (rules, flow, SP, bonds, music), Tutorial,
+│                  ArtLibrary (bundled assets), ModelAnimation, VisualFactory, Compat (input/physics shims), Flash, Zap
+├── Data/          TowerDef / MemberDef / SkillDef / EnemyDef / FloorDef + DefaultContent (all the numbers),
+│                  FuukaLines, BondLines
 ├── Map/           EnemyPath (Catmull-Rom spline path)
-├── Enemies/       Enemy (path following, weakness, knockdown physics)
-├── Spawning/      WaveSpawner, Factory (builds towers/enemies/effects)
-├── Towers/        Tower, Projectile, Aiming (math), TowerPlacer
-├── UI/            HUD (IMGUI overlay, menus, banners, health bars)
-└── CameraControl/ CameraRig
+├── Enemies/       Enemy (path following, weaknesses, ailments, knockdown physics), BossAbilities (the Jailer)
+├── Skills/        SkillSystem (buttons, targeting, cooldowns), SkillEffects (the signature skills, Persona Swap)
+├── Spawning/      WaveSpawner, Factory (builds towers, Shadows and effects)
+├── Towers/        Tower, Projectile, Aiming (math), TowerPlacer, RoleEffects (the 19 roles), FrostMine, PersonaAura
+├── UI/            HUD (IMGUI overlay, menus, banners, health bars, Fuuka's box)
+└── CameraControl/ CameraRig (framing solver, pan, zoom, shake)
+Assets/Resources/MidnightHour/   The bundled models, music, SFX and font, with their license files
 ```
 
 ## Using your own art
@@ -172,7 +175,7 @@ The bundled assets live in `Assets/Resources/MidnightHour/`. At startup, `ArtLib
 
 Select the `Game` object. In **GameBootstrap → Members** (each member's `Persona`), **Makoto Personas** or **Enemies**, drag a prefab into `Model Prefab`.
 - **Towers:** the model is the Persona's figure. It stands on the tower's pillar (so tower heights still differ) and turns to face its target. `Model Height`, `Model Yaw` (if it faces the wrong way) and `Model Tint` fit it. A child named `Muzzle` is used as the shot origin if there is one.
-- **Enemies:** any model works. It's sized to the placeholder shape (or `Model Height`), centred so towers aim at its middle, tinted with the Shadow's colour, and given the white mask with weakness-coloured eyes. If it has no collider, a capsule collider is added automatically. Walk / Fly / Idle clips loop on their own (no Animator Controller needed).
+- **Enemies:** any model works. It's sized to the placeholder shape (or `Model Height`) and centred so towers aim at its middle. It becomes a near-black Shadow body (`Model Tint` sets how much of the Shadow's colour shows through), trails dark smoke, and gets the blue mask with weakness-coloured eyes. If it has no collider, a capsule collider is added automatically. Walk / Fly / Idle clips loop on their own (no Animator Controller needed).
 - **Ground / goal / spawn**, music (deploy, battle and boss tracks), SFX and the display font slots are on the same component.
 - **Volume:** GameBootstrap → **Volume** → `Music Volume` (default 0.4) and `Sfx Volume` (default 0.7). They can be tuned outside Play mode and apply live in Play mode. In game, **[** and **]** change the music volume.
 - For the glowing look, add **Bloom** to the URP Global Volume.
