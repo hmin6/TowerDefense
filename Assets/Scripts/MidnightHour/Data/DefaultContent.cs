@@ -254,18 +254,58 @@ namespace MidnightHour
             return list;
         }
 
-        /// <summary>Each member's signature skill (STORY.md §5). #10 ships one generic area skill per member as the test skill.</summary>
+        static SkillDef K(string name, string description, int cost, float cooldown, SkillTargeting targeting, SkillEffect effect,
+                          Element element, float power, float radius, float chance = 0f, float duration = 0f, float magnitude = 0f)
+        {
+            return new SkillDef
+            {
+                displayName = name, description = description, cost = cost, cooldown = cooldown, targeting = targeting,
+                effect = effect, element = element, power = power, radius = radius, chance = chance, duration = duration,
+                magnitude = magnitude,
+            };
+        }
+
+        /// <summary>
+        /// Each member's signature skill (STORY.md §5). Costs 30-45 SP and cooldowns 15-30 s, inside STORY.md's
+        /// 20-50 / 10-30 ranges; all numbers are placeholders to tune (#17).
+        /// Koromaru's and Shinjiro's skills are [CHECK] in STORY.md: these are defaults to review after testing.
+        /// </summary>
         static class Skills
         {
+            const SkillTargeting Area = SkillTargeting.Area;
+
             public static SkillDef For(PartyMember id, Element element)
             {
-                return new SkillDef
+                switch (id)
                 {
-                    displayName = ElementInfo.SpellFamily(element).Length > 0 ? "Ma" + ElementInfo.SpellFamily(element).ToLowerInvariant() : "Burst",
-                    description = "Test skill: damages every Shadow in an area with this member's element.",
-                    cost = 30, cooldown = 15f, targeting = SkillTargeting.Area, effect = SkillEffect.AreaDamage,
-                    element = element, power = 40f, radius = 3f,
-                };
+                    case PartyMember.Yukari:
+                        return K("Magaru", "Wind on an area that blows every Shadow back along the path.",
+                                 30, 15f, Area, SkillEffect.Magaru, Element.Wind, 35f, 3.5f, magnitude: 3f);
+                    case PartyMember.Junpei:
+                        return K("Agilao", "One huge fire hit on a single Shadow (click a Shadow).",
+                                 35, 18f, SkillTargeting.Shadow, SkillEffect.Agilao, Element.Fire, 160f, 2f);
+                    case PartyMember.Akihiko:
+                        return K("Mazio", "Electric damage on an area, with a 50% chance to stun each Shadow for 2 s.",
+                                 35, 18f, Area, SkillEffect.Mazio, Element.Elec, 40f, 3.5f, chance: 0.5f, duration: 2f);
+                    case PartyMember.Mitsuru:
+                        return K("Mabufu", "Ice damage on an area, with a 50% chance to freeze each Shadow for 2.5 s.",
+                                 35, 20f, Area, SkillEffect.Mabufu, Element.Ice, 40f, 3.5f, chance: 0.5f, duration: 2.5f);
+                    case PartyMember.Aigis:
+                        // Orgia Mode has no damage of its own: power = overheat seconds, magnitude = fire-rate multiplier.
+                        return K("Orgia Mode", "Palladion fires 3x faster for 6 s, then overheats for 3 s. Fires at once (no target).",
+                                 40, 30f, SkillTargeting.Self, SkillEffect.OrgiaMode, Element.Pierce, 3f, 0f, duration: 6f, magnitude: 3f);
+                    case PartyMember.Ken:
+                        return K("Hama", "Light on an area, with a 35% chance to instantly kill each normal Shadow.",
+                                 40, 25f, Area, SkillEffect.Hama, Element.Light, 30f, 3.5f, chance: 0.35f);
+                    case PartyMember.Koromaru:
+                        return K("Mudo", "Curses every Shadow in an area: +50% damage taken from everyone for 6 s. (Default, review after testing.)",
+                                 30, 20f, Area, SkillEffect.Mudo, Element.Dark, 20f, 4f, duration: 6f, magnitude: 1.5f);
+                    case PartyMember.Shinjiro:
+                        return K("Heavy Blow", "A crushing Strike slam on a small area: double damage to heavy Shadows, and it throws them. (Placeholder name, review after testing.)",
+                                 45, 25f, Area, SkillEffect.HeavyBlow, Element.Strike, 120f, 2.5f, magnitude: 1f);
+                    default:
+                        return K("Burst", "Damages every Shadow in an area.", 30, 15f, Area, SkillEffect.AreaDamage, element, 40f, 3f);
+                }
             }
 
             /// <summary>Makoto's one skill: swap a placed Persona for another (the Wild Card).</summary>

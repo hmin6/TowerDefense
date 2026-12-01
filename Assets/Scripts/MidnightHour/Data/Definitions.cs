@@ -249,7 +249,7 @@ namespace MidnightHour
         public SkillTargeting targeting = SkillTargeting.Area;
         public SkillEffect effect = SkillEffect.AreaDamage;
         public Element element = Element.Almighty;
-        [Tooltip("Damage dealt to each Shadow hit.")]
+        [Tooltip("Damage dealt to each Shadow hit. (Orgia Mode: seconds of overheat afterwards.)")]
         public float power = 40f;
         [Tooltip("Area radius (meters). For single-target skills, how close to the click a Shadow must be.")]
         public float radius = 3f;

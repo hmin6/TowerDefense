@@ -89,7 +89,8 @@ namespace MidnightHour
         //   v5 (#8):  Jack Frost's mines, Melchizedek's pulse and Shiisaa's last line.
         //   v6 (#9):  Sarasvati's and Lakshmi's auras, Thoth's SP regeneration.
         //   v7 (#10): individual SP (member pools, placement costs) and skills; kills and waves give no SP.
-        const int ContentVersion = 7;
+        //   v8 (#11): the members' signature skills.
+        const int ContentVersion = 8;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
