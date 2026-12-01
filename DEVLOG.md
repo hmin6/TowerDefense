@@ -26,6 +26,31 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #7 Makoto's attackers
+**Time spent:** _(fill in)_
+**Goal:** Orpheus, Oberon, Pixie, Valkyrie and Thor each pick or hit targets in their own way.
+
+### Done
+- **Target priority** moved into `RoleEffects.TargetScore`. The default is still the Shadow furthest along the path. Valkyrie adds speed (fastest first), and Thor puts any flyer first.
+- **Oberon (chain lightning):** after the main hit, the bolt jumps to the nearest new Shadow within 4.5 m, 3 times, each at 70% of the one before. It's drawn with the new `Core/Zap.cs` (a jagged, fading line). A jump that hits a weakness still knocks the Shadow down and gives Oberon ONE MORE.
+- **Pixie (multishot):** each volley also fires at the next 2 Shadows in priority order, and every shot gets its own predictive aim (`ComputeShot` per target).
+- **Valkyrie (interceptor):** fastest first, and double damage against Shadows with the Fast movement type (Killer Drive, Brave Wheel).
+- **Thor (anti-air):** flyers first, and 2.5× damage against them.
+- **Orpheus (generalist):** no special trick. His per-floor growth comes with the bonds (#14).
+- Tooltips describe each role. `ContentVersion` 4.
+- README: the five attackers added to the roles bullet.
+
+### Problems & fixes
+- None; it compiled first time.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #8 traps and area (Jack Frost, Melchizedek, Shiisaa)
+
+---
+
 ## 2026-11-30: #6 Member tower roles
 **Time spent:** _(fill in)_
 **Goal:** each of the 8 S.E.E.S. member towers gets its own role behaviour.

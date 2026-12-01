@@ -115,6 +115,31 @@ namespace MidnightHour
                     HUD.Instance.Float(Target.AimPoint + Vector3.up * (Target.HeightOffset + 1.3f), $"COMBO x{comboStacks + 1}", Def.color, 20, 0.5f);
             }
             Projectile.Spawn(this, muzzle.position, launch, damage, size);
+
+            // Pixie: the same volley also goes to the next Shadows in range, each with its own predicted aim.
+            if (Def.role == TowerRole.Multishot && rs.multishotTargets > 1)
+            {
+                int extra = rs.multishotTargets - 1;
+                foreach (var e in TargetsByPriority())
+                {
+                    if (extra <= 0) break;
+                    if (e == Target) continue;
+                    Projectile.Spawn(this, muzzle.position, ComputeShot(e, out _), damage, size);
+                    extra--;
+                }
+            }
+        }
+
+        static readonly List<Enemy> candidates = new List<Enemy>();
+
+        /// <summary>Every Shadow this tower can hit right now, best target first.</summary>
+        List<Enemy> TargetsByPriority()
+        {
+            candidates.Clear();
+            foreach (var e in Enemy.All)
+                if (RoleEffects.CanAffect(Def, e) && InRange(e)) candidates.Add(e);
+            candidates.Sort((a, b) => RoleEffects.TargetScore(Def, b).CompareTo(RoleEffects.TargetScore(Def, a)));
+            return candidates;
         }
 
         /// <summary>Returns the launch velocity and the predicted point the shot is aimed at.</summary>
@@ -148,18 +173,22 @@ namespace MidnightHour
             return d.sqrMagnitude <= Def.range * Def.range;
         }
 
-        /// <summary>"First" targeting: the living enemy in range that is furthest along the path.</summary>
+        /// <summary>
+        /// "First" targeting: the Shadow in range that is furthest along the path, unless the role says
+        /// otherwise (Valkyrie: fastest first; Thor: flyers first). See <see cref="RoleEffects.TargetScore"/>.
+        /// </summary>
         Enemy FindTarget()
         {
             Enemy best = null;
-            float bestDistance = -1f;
+            float bestScore = float.MinValue;
             foreach (var e in Enemy.All)
             {
                 if (!RoleEffects.CanAffect(Def, e) || !InRange(e)) continue;
-                if (e.Distance > bestDistance)
+                float score = RoleEffects.TargetScore(Def, e);
+                if (score > bestScore)
                 {
                     best = e;
-                    bestDistance = e.Distance;
+                    bestScore = score;
                 }
             }
             return best;
