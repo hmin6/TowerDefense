@@ -347,7 +347,7 @@ namespace MidnightHour
         {
             foreach (var e in Enemy.All)
             {
-                if (!e.IsAlive || e.Def.IsBoss) continue;
+                if (!e.IsAlive || HasBigBar(e)) continue;
                 if (!ToGui(cam, e.AimPoint + Vector3.up * (e.HeightOffset + 0.45f), out Vector2 g)) continue;
                 const float w = 58f, h = 8f;
                 Rect bg = new Rect(g.x - w * 0.5f, g.y, w, h);
@@ -389,19 +389,41 @@ namespace MidnightHour
             }
         }
 
+        /// <summary>The final boss and floor bosses (Arcane Turrets, Sleeping Table) get a big bar at the top (STORY.md default).</summary>
+        static bool HasBigBar(Enemy e) { return e.Def.IsBoss || e.Def.rank == ShadowRank.FloorBoss; }
+
+        readonly List<Enemy> bigBars = new List<Enemy>();
+
+        /// <summary>Big health bars at the top centre, stacked (up to 3), with weakness pips and DOWN when knocked down.</summary>
         void DrawBossBar()
         {
-            Enemy boss = null;
+            bigBars.Clear();
             foreach (var e in Enemy.All)
-                if (e.IsAlive && e.Def.IsBoss) { boss = e; break; }
-            if (boss == null) return;
+                if (e.IsAlive && HasBigBar(e) && bigBars.Count < 3) bigBars.Add(e);
+            if (bigBars.Count == 0) return;
 
             float w = Mathf.Clamp(W - 1100f, 360f, 760f);
-            Rect bar = new Rect((W - w) * 0.5f, 64, w, 24);
-            Text(new Rect(bar.x, 22, w, 40), boss.Def.displayName.ToUpperInvariant(), sHeader, White);
-            Fill(new Rect(bar.x - 3, bar.y - 3, bar.width + 6, bar.height + 6), Color.black);
-            Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(boss.HP / boss.Def.maxHP), bar.height), Red);
-            Text(new Rect(bar.x, bar.y - 2, w, 28), $"{Mathf.CeilToInt(boss.HP)} / {boss.Def.maxHP:0}", sTiny, White);
+            float y = 16f;
+            foreach (var boss in bigBars)
+            {
+                bool final = boss.Def.IsBoss;
+                float nameH = final ? 40f : 24f, barH = final ? 24f : 16f;
+                Rect bar = new Rect((W - w) * 0.5f, y + nameH + 2f, w, barH);
+                Text(new Rect(bar.x, y, w, nameH), boss.Def.displayName.ToUpperInvariant() + (boss.IsKnockedDown ? "   DOWN" : ""),
+                     final ? sHeader : sCardTitle, White);
+                Fill(new Rect(bar.x - 3, bar.y - 3, bar.width + 6, bar.height + 6), Color.black);
+                Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(boss.HP / boss.Def.maxHP), bar.height), boss.IsKnockedDown ? Gold : Red);
+                Text(new Rect(bar.x, bar.y - (final ? 2f : 4f), w, barH + 4f), $"{Mathf.CeilToInt(boss.HP)} / {boss.Def.maxHP:0}", sTiny, White);
+                int pips = 0;
+                if (boss.Def.weaknesses != null)
+                    foreach (var el in boss.Def.weaknesses)
+                    {
+                        if (!ElementInfo.HasAffinity(el)) continue;
+                        Fill(new Rect(bar.x - 16 - pips * 12, bar.y, 10, bar.height), ElementInfo.GetColor(el));
+                        pips++;
+                    }
+                y = bar.yMax + 10f;
+            }
         }
 
         // ---- panels

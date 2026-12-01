@@ -90,7 +90,8 @@ namespace MidnightHour
         //   v6 (#9):  Sarasvati's and Lakshmi's auras, Thoth's SP regeneration.
         //   v7 (#10): individual SP (member pools, placement costs) and skills; kills and waves give no SP.
         //   v8 (#11): the members' signature skills.
-        const int ContentVersion = 8;
+        //   v9 (#12): the Jailer replaces the Reaper as floor 6's boss.
+        const int ContentVersion = 9;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>

@@ -91,12 +91,14 @@ namespace MidnightHour
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public void Init(EnemyDef def, int typeIndex, EnemyPath enemyPath)
+        /// <param name="startDistance">Where on the path it appears (0 = the spawn; the Jailer summons at its own feet).</param>
+        public void Init(EnemyDef def, int typeIndex, EnemyPath enemyPath, float startDistance = 0f)
         {
             Def = def;
             TypeIndex = typeIndex;
             path = enemyPath;
             HP = def.maxHP;
+            Distance = Mathf.Clamp(startDistance, 0f, path.TotalLength);
             if (rb == null) rb = GetComponent<Rigidbody>();
 
             // Measure how far the model reaches below its pivot so it walks ON the ground.
@@ -104,7 +106,7 @@ namespace MidnightHour
             Bounds b = VisualFactory.RendererBounds(gameObject);
             HeightOffset = Mathf.Max(0.1f, -b.min.y);
 
-            Vector3 p = path.Evaluate(0f, out Vector3 dir) + Vector3.up * RideHeight;
+            Vector3 p = path.Evaluate(Distance, out Vector3 dir) + Vector3.up * RideHeight;
             transform.SetPositionAndRotation(p, Flat(dir));
             rb.position = p;
             rb.rotation = transform.rotation;

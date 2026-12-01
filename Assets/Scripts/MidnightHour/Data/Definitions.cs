@@ -295,10 +295,22 @@ namespace MidnightHour
 
         [Header("Type")]
         public ShadowMovement movement = ShadowMovement.Ground;
-        [Tooltip("Boss = can't be knocked down and gets the big health bar.")]
+        [Tooltip("Boss = the final boss: can't be knocked down, big health bar.\n" +
+                 "FloorBoss = a floor's finale: big health bar, but weaknesses still knock it down.")]
         public ShadowRank rank = ShadowRank.Normal;
         [Tooltip("Immune to ailments (STORY.md: the Sleeping Table): slow, freeze, stun, curse and instant kill. Knockdowns still work.")]
         public bool blocksAilments = false;
+
+        [Header("Boss abilities (the Jailer, STORY.md §4)")]
+        [Tooltip("Seconds between chaining one tower (0 = never).")]
+        public float chainEvery = 0f;
+        [Tooltip("Seconds a chained tower stays shut down.")]
+        public float chainDuration = 0f;
+        [Tooltip("Seconds between summons (0 = never).")]
+        public float summonEvery = 0f;
+        [Tooltip("Index into the Enemies list of the Shadow it summons.")]
+        public int summonEnemyIndex = 0;
+        public int summonCount = 0;
 
         [Header("Placeholder look (ignored if modelPrefab is set)")]
         public PrimitiveType shape = PrimitiveType.Sphere;
