@@ -132,7 +132,7 @@ namespace MidnightHour
             var keys = new List<PartyMember>(cooldowns.Keys);
             foreach (var k in keys) cooldowns[k] = Mathf.Max(0f, cooldowns[k] - dt);
 
-            if (gm.State != GameState.Battle || gm.IsPaused)
+            if (gm.State != GameState.Battle || gm.IsPaused || gm.ScanOpen)
             {
                 if (IsTargeting) Cancel();
                 return;

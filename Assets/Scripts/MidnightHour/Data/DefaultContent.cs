@@ -281,7 +281,7 @@ namespace MidnightHour
         /// <summary>
         /// Each member's signature skill (STORY.md §5). Costs 30-45 SP and cooldowns 15-30 s, inside STORY.md's
         /// 20-50 / 10-30 ranges; all numbers are placeholders to tune (#17).
-        /// Koromaru's and Shinjiro's skills are [CHECK] in STORY.md: these are defaults to review after testing.
+        /// Koromaru's Mudo and Shinjiro's Akasha Arts were confirmed by the student on 2026-11-30.
         /// </summary>
         static class Skills
         {
@@ -311,11 +311,11 @@ namespace MidnightHour
                         return K("Hama", "Light on an area, with a 35% chance to instantly kill each normal Shadow.",
                                  40, 25f, Area, SkillEffect.Hama, Element.Light, 30f, 3.5f, chance: 0.35f);
                     case PartyMember.Koromaru:
-                        return K("Mudo", "Curses every Shadow in an area: +50% damage taken from everyone for 6 s. (Default, review after testing.)",
+                        return K("Mudo", "Curses every Shadow in an area: +50% damage taken from everyone for 6 s.",
                                  30, 20f, Area, SkillEffect.Mudo, Element.Dark, 20f, 4f, duration: 6f, magnitude: 1.5f);
                     case PartyMember.Shinjiro:
-                        return K("Heavy Blow", "A crushing Strike slam on a small area: double damage to heavy Shadows, and it throws them. (Placeholder name, review after testing.)",
-                                 45, 25f, Area, SkillEffect.HeavyBlow, Element.Strike, 120f, 2.5f, magnitude: 1f);
+                        return K("Akasha Arts", "A crushing Strike slam on a small area: double damage to heavy Shadows, and it throws them.",
+                                 45, 25f, Area, SkillEffect.AkashaArts, Element.Strike, 120f, 2.5f, magnitude: 1f);
                     default:
                         return K("Burst", "Damages every Shadow in an area.", 30, 15f, Area, SkillEffect.AreaDamage, element, 40f, 3f);
                 }

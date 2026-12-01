@@ -171,8 +171,8 @@ Fuuka is the **navigator** (Lucia), not a tower. She scans and talks to the team
 | Mitsuru | Penthesilea | Bufu | **Controller** | Slows the Shadows she hits | **Mabufu:** ice on an area, with a chance to freeze |
 | Aigis | Palladion | Pierce | **Sniper** | Longest range; bullets pierce through a line of Shadows | **Orgia Mode:** huge fire-rate boost for a few seconds, then a short overheat |
 | Ken | Nemesis | Hama | **Executioner** | Chance to instantly kill weakened, non-boss Shadows | **Hama** family: light on an area, instant-kill chance |
-| Koromaru | Cerberus | Mudo (Agi is secondary flavor only) | **Debuffer** | Curses Shadows, so they take more damage from everyone | **Mudo** family: curses every Shadow in an area **[CHECK]** |
-| Shinjiro | Castor | Strike | **Tank buster** | Very slow but massive physical hits; bonus damage to high-HP Shadows | **[CHECK]** His heavy physical skill |
+| Koromaru | Cerberus | Mudo (Agi is secondary flavor only) | **Debuffer** | Curses Shadows, so they take more damage from everyone | **Mudo** family: curses every Shadow in an area (approved 2026-11-30) |
+| Shinjiro | Castor | Strike | **Tank buster** | Very slow but massive physical hits; bonus damage to high-HP Shadows | **Akasha Arts:** a crushing Strike slam on a small area, double damage to heavy Shadows (approved 2026-11-30) |
 
 ### Makoto's Personas (from *Persona 3 The Movie*)
 
@@ -268,8 +268,8 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #10 | Benched members keep their SP between floors; the breather top-up goes to the current party and Makoto. | GameManager.GainSPAll |
 | #10 | Starting SP: members 70 (max 100), Makoto 120 (max 200); placement costs 20-45; +3 SP per weakness hit (placeholders for #17). | DefaultContent |
 | #10 | Persona Swap gives no refund for the Persona swapped out. | SkillEffects.PersonaSwap |
-| #11 | [CHECK] Koromaru's skill is Mudo: Dark area damage that curses every Shadow hit (+50% damage taken for 6 s). No instant kill, since Ken's Hama already has one. | DefaultContent Skills |
-| #11 | [CHECK] Shinjiro's skill is 'Heavy Blow' (a placeholder name): a Strike slam on a small area, double damage to heavy Shadows, and it throws them. | SkillEffects HeavyBlow |
+| #11 | **Approved 2026-11-30.** Koromaru's skill is Mudo: Dark area damage that curses every Shadow hit (+50% damage taken for 6 s). No instant kill, since Ken's Hama already has one. | DefaultContent Skills |
+| #11 | **Named 2026-11-30.** Shinjiro's skill is **Akasha Arts**: a Strike slam on a small area, double damage to heavy Shadows, and it throws them. | SkillEffects AkashaArts |
 | #11 | The final boss is immune to stun, freeze and shoves; floor bosses aren't (but the Sleeping Table blocks every ailment). | Enemy.ApplyHold, Enemy.Shove |
 | #12 | The Jailer has no weaknesses or resistances (it can't be knocked down anyway); 3200 HP. | DefaultContent.Enemies |
 | #12 | Every 8 s it chains the unchained tower with the highest damage x fire rate for 4 s; every 15 s it summons 2 Magical Magus at its own spot on the path. | BossAbilities |

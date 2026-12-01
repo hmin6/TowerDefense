@@ -26,6 +26,40 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: Fixes from the student's test of dev
+**Time spent:** _(fill in)_
+**Goal:** fix the HUD overlaps found in the first full test, add a way to reopen Fuuka's scan, and apply the student's decisions.
+
+### Done
+- **Test result (student):** the whole climb plays through on `dev` (intro, 6 floors, the Jailer and its summons, victory, loss with Retry / Retreat, the camera at 16:9 and 4:3, and the P / L toggles), with 0 Console errors and 0 warnings.
+- **Skill buttons** are two lines now: the name on top, then the cost (left) and the state (right). The state is measured and never shares space with the name. Unknown states show "UNAVAILABLE", and the full reason is on hover.
+- **Party cards** have their own layout (wider and taller): title, then member / element / role, then rate / projectile / height, and a bottom row with the placement cost (or ON FIELD) on the left and the SP readout on the right. The SP no longer sits in the title row, so long names like Penthesilea fit.
+- **No overlaps at 16:9 or 4:3:**
+  - Makoto's label row is measured, so the title, his SP and the Persona Swap button never collide, and the row widens if it has to.
+  - The skill-targeting instruction (including Persona Swap's) is no longer drawn at the cursor, where it wrapped onto Makoto's cards. It sits in a fixed panel in the reserved strip.
+  - Cursor hints (placing, dismissing) are measured, flip left at the screen edge, and flip above the cursor if they would land on a HUD panel.
+- **Fuuka's scan, reopenable:** a SCAN [Tab] button between Fuuka's box and the start button, and the Tab key (`GameKey.Scan`, in both input tables). It shows the current floor's scan over the deploy phase or a battle, and the game waits while it's open. Tab, Esc or Enter closes it. It's listed in the help panel and the README controls.
+- **Next floor's scan at the breather (after the retest):** the "CHANGE THE PARTY?" screen has a SCAN NEXT FLOOR [Tab] button. `FloorIndex` already points at the next floor there, so the same overlay shows that floor and you can pick members to counter it. While it's open, the party screen isn't drawn at all, so clicks and number keys can't change the party, and Enter closes the scan instead of confirming.
+- **Second retest:** the scan button's label was cut off, so the button is now sized to its measured label. The very first party screen also gets it (SCAN FLOOR 1 [Tab]), so the starting party can be picked knowing Floor 1's Shadows.
+- **Third and fourth retests:** the top-left status panel (floor, phase, FIELD, SHADOWS) showed through under the full-screen menus' banners. It now shows **only during deploy and battle**, and is hidden on the intro, the arrival and breather scans, the bond screen, both party screens, and victory / defeat. Fuuka's line box is hidden while the Tab scan is open, and her current line stops counting down, so it comes back unread when the scan closes.
+- **Fixed with it:** IMGUI gives clicks to whatever was drawn first, so the tower cards, skill buttons and start button drawn *under* the battle scan overlay could still be clicked (a Self skill like Orgia Mode would fire). While the scan is open, nothing clickable is drawn underneath it.
+- **Akasha Arts:** Shinjiro's skill is renamed from "Heavy Blow" in the code (`SkillEffect.AkashaArts`, same int value), README and STORY.md (the §5 table and the decisions list). Older DEVLOG entries keep the old name as history.
+- **Mudo approved:** STORY.md §5 and the decisions list are updated, and the "(default)" note is gone from the skill text.
+- **Content upgrade v13 is targeted:** it only renames the two skills in the scene's Members list. From now on upgrades must not reset lists, because the student may have tuned values.
+- **Process:** PR #41's text now says "Part of #17", so #17 stays open until real playtesting. The batch self-merge was a one-time exception: from now on the student tests and merges.
+
+### Problems & fixes
+- The bar layout is identical at 16:9 and 4:3 (Makoto's cards are capped at 190 px, so both make two rows of 6), so the 4:3 overlap wasn't the static layout. The cursor-anchored Persona Swap hint wrapped to two lines and was drawn over the card rows when the mouse sat on the swap button.
+
+### AI prompts that mattered
+- "Fix these on dev (one PR into dev; I'll retest before merging)."
+
+### Next
+- [ ] The student retests this PR, then merges it into `dev`
+- [ ] Merge `dev` into `main` after that
+
+---
+
 ## 2026-11-30: Batch build complete (waiting for the student's test)
 **Time spent:** _(fill in)_
 **Goal:** build every remaining issue on `dev` in one go, then test the whole game once.

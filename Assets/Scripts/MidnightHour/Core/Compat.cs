@@ -11,7 +11,8 @@ namespace MidnightHour
         Tower1, Tower2, Tower3, Choice4, Cancel, Sell, StartNight, Pause, Speed,
         AimMode, AimLines, Help, Restart, PanUp, PanDown, PanLeft, PanRight,
         Choice5, Choice6, Choice7, Choice8,  // party select: members 5-8
-        Skill1, Skill2, Skill3, SkillSwap    // skills: party members 1-3 (Q, E, T) and Makoto's Persona Swap (G)
+        Skill1, Skill2, Skill3, SkillSwap,   // skills: party members 1-3 (Q, E, T) and Makoto's Persona Swap (G)
+        Scan                                 // reopen Fuuka's scan of the current floor (Tab)
     }
 
     /// <summary>
@@ -48,6 +49,7 @@ namespace MidnightHour
             new[] { Key.E },                       // Skill2
             new[] { Key.T },                       // Skill3
             new[] { Key.G },                       // SkillSwap
+            new[] { Key.Tab },                     // Scan
         };
 
         public static bool Down(GameKey k)
@@ -119,6 +121,7 @@ namespace MidnightHour
             new[] { KeyCode.E },
             new[] { KeyCode.T },
             new[] { KeyCode.G },
+            new[] { KeyCode.Tab },
         };
 
         public static bool Down(GameKey k)

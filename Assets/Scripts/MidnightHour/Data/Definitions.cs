@@ -39,7 +39,8 @@ namespace MidnightHour
     public enum SkillTargeting { Area, Shadow, Self, Swap }
 
     /// <summary>What a skill does (STORY.md §2, §5). Area damage is the generic effect; the rest are the signature skills (#11).</summary>
-    public enum SkillEffect { AreaDamage, Magaru, Agilao, Mazio, Mabufu, OrgiaMode, Hama, Mudo, HeavyBlow, PersonaSwap }
+    // Saved as ints: renaming a value is safe, reordering is not (AkashaArts was HeavyBlow, same value).
+    public enum SkillEffect { AreaDamage, Magaru, Agilao, Mazio, Mabufu, OrgiaMode, Hama, Mudo, AkashaArts, PersonaSwap }
 
     /// <summary>Readable names for the UI.</summary>
     public static class DefInfo

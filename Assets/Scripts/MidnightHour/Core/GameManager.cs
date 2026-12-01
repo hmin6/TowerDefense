@@ -242,6 +242,19 @@ namespace MidnightHour
 
         void HandleKeys()
         {
+            // Fuuka's scan, reopened mid-floor: while it's open, the game waits and only closing it does anything.
+            if (ScanOpen)
+            {
+                if (InputCompat.Down(GameKey.Scan) || InputCompat.Down(GameKey.Cancel) || InputCompat.Down(GameKey.StartNight))
+                    ToggleScan();
+                return;
+            }
+            if (InputCompat.Down(GameKey.Scan) && CanOpenScan && !IsPaused)
+            {
+                ToggleScan();
+                return;
+            }
+
             if (InputCompat.Down(GameKey.StartNight))
             {
                 if (State == GameState.Briefing) BeginGame();
@@ -283,6 +296,7 @@ namespace MidnightHour
 
         void SetState(GameState s)
         {
+            ScanOpen = false;
             State = s;
             StateChangedFrame = Time.frameCount;
             ApplyTimeScale();
@@ -291,7 +305,33 @@ namespace MidnightHour
         void ApplyTimeScale()
         {
             float speed = tutorialHold > 0f ? 0.2f : GameSpeed; // the tutorial's slow-motion hold
-            Time.timeScale = (State == GameState.GameOver || IsPaused) ? 0f : speed;
+            Time.timeScale = (State == GameState.GameOver || IsPaused || ScanOpen) ? 0f : speed;
+        }
+
+        /// <summary>True while Fuuka's scan of the current floor is open over the deploy phase or a battle.</summary>
+        public bool ScanOpen { get; private set; }
+
+        /// <summary>
+        /// Where Fuuka's scan can be reopened: deploy and battle (this floor), and every party screen: before the
+        /// climb it shows Floor 1, at a stairs breather the NEXT floor (FloorIndex already points at it), so the
+        /// party can be picked to counter what's coming.
+        /// </summary>
+        public bool CanOpenScan
+        {
+            get { return CanPlaceNow || State == GameState.PartySelect; }
+        }
+
+        /// <summary>Opens or closes Fuuka's scan of the current (or, at the breather, the next) floor. The game waits while it's open.</summary>
+        public void ToggleScan()
+        {
+            if (!ScanOpen && !CanOpenScan) return;
+            ScanOpen = !ScanOpen;
+            if (ScanOpen)
+            {
+                if (TowerPlacer.Instance != null) TowerPlacer.Instance.Cancel();
+                if (SkillSystem.Instance != null) SkillSystem.Instance.Cancel();
+            }
+            ApplyTimeScale();
         }
 
         float tutorialHold;
