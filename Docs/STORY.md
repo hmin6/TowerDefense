@@ -264,3 +264,7 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #8 | Shiisaa's 'close to the team' means the last 14 m of path. | RoleStats.lastLineMeters |
 | #9 | Thoth regenerates SP only during a battle, not in the deploy phase (no waiting for SP before starting the waves). | GameManager.RegenerateSP |
 | #9 | Sarasvati's aura speeds up the other towers, not herself. | RoleEffects.SupportBonusAt |
+| #10 | Skills work only during a battle (including the pause between waves), and a member's skill needs their Persona on the field (Persona Swap needs one of Makoto's). | SkillSystem.BlockReason |
+| #10 | Benched members keep their SP between floors; the breather top-up goes to the current party and Makoto. | GameManager.GainSPAll |
+| #10 | Starting SP: members 70 (max 100), Makoto 120 (max 200); placement costs 20-45; +3 SP per weakness hit (placeholders for #17). | DefaultContent |
+| #10 | Persona Swap gives no refund for the Persona swapped out. | SkillEffects.PersonaSwap |

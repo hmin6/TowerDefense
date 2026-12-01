@@ -10,7 +10,8 @@ namespace MidnightHour
     {
         Tower1, Tower2, Tower3, Choice4, Cancel, Sell, StartNight, Pause, Speed,
         AimMode, AimLines, Help, Restart, PanUp, PanDown, PanLeft, PanRight,
-        Choice5, Choice6, Choice7, Choice8   // party select: members 5-8
+        Choice5, Choice6, Choice7, Choice8,  // party select: members 5-8
+        Skill1, Skill2, Skill3, SkillSwap    // skills: party members 1-3 (Q, E, T) and Makoto's Persona Swap (G)
     }
 
     /// <summary>
@@ -43,6 +44,10 @@ namespace MidnightHour
             new[] { Key.Digit6, Key.Numpad6 },     // Choice6
             new[] { Key.Digit7, Key.Numpad7 },     // Choice7
             new[] { Key.Digit8, Key.Numpad8 },     // Choice8
+            new[] { Key.Q },                       // Skill1
+            new[] { Key.E },                       // Skill2
+            new[] { Key.T },                       // Skill3
+            new[] { Key.G },                       // SkillSwap
         };
 
         public static bool Down(GameKey k)
@@ -110,6 +115,10 @@ namespace MidnightHour
             new[] { KeyCode.Alpha6, KeyCode.Keypad6 },
             new[] { KeyCode.Alpha7, KeyCode.Keypad7 },
             new[] { KeyCode.Alpha8, KeyCode.Keypad8 },
+            new[] { KeyCode.Q },
+            new[] { KeyCode.E },
+            new[] { KeyCode.T },
+            new[] { KeyCode.G },
         };
 
         public static bool Down(GameKey k)

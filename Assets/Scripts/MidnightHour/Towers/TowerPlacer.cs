@@ -7,7 +7,7 @@ namespace MidnightHour
     /// or click a card), a ghost follows the cursor
     /// (green = valid, red = blocked) with its range ring, left-click places, right-click / Esc cancels.
     /// With nothing selected, hover a tower and press X to dismiss it (its slot and Persona become free again).
-    /// Placing is free; the field limit and "each Persona once" are the only rules (GameManager.PlacementBlockReason).
+    /// The rules (GameManager.PlacementBlockReason): each Persona once, the field limit, and the owner's SP.
     /// </summary>
     public class TowerPlacer : MonoBehaviour
     {
@@ -112,6 +112,14 @@ namespace MidnightHour
             if (gm == null) return;
 
             if (!gm.CanPlaceNow)
+            {
+                if (Selected >= 0) Cancel();
+                ring.enabled = false;
+                return;
+            }
+
+            // While a skill waits for its target, the mouse belongs to the skill.
+            if (SkillSystem.Instance != null && SkillSystem.Instance.IsTargeting)
             {
                 if (Selected >= 0) Cancel();
                 ring.enabled = false;

@@ -20,12 +20,12 @@ namespace MidnightHour
         }
 
         static EnemyDef S(string name, float hp, float speed, Element[] weak, Element[] resist,
-                          PrimitiveType shape, Vector3 scale, Color color, int sp,
+                          PrimitiveType shape, Vector3 scale, Color color,
                           ShadowMovement movement = ShadowMovement.Ground, ShadowRank rank = ShadowRank.Normal)
         {
             var e = new EnemyDef
             {
-                displayName = name, maxHP = hp, speed = speed, spReward = sp,
+                displayName = name, maxHP = hp, speed = speed,
                 movement = movement, rank = rank, shape = shape, scale = scale, color = color,
             };
             e.weaknesses.AddRange(weak);
@@ -48,45 +48,45 @@ namespace MidnightHour
             const ShadowMovement Fast = ShadowMovement.Fast, Fly = ShadowMovement.Flying;
             const ShadowRank FloorBoss = ShadowRank.FloorBoss;
             var table = S("Sleeping Table", 1500f, 0.9f, E(Element.Ice, Element.Light, Element.Dark), None,
-                          PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 1.6f), new Color(0.3f, 0.22f, 0.08f), 60, rank: FloorBoss);
+                          PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 1.6f), new Color(0.3f, 0.22f, 0.08f), rank: FloorBoss);
             table.blocksAilments = true;
             return new List<EnemyDef>
             {
                 // Floor 1: basic Shadows
                 S("Ill-fated Maya", 40f, 3.2f, E(Element.Elec, Element.Wind), None,
-                  PrimitiveType.Sphere, new Vector3(0.9f, 0.9f, 0.9f), new Color(0.16f, 0.1f, 0.22f), 10),
+                  PrimitiveType.Sphere, new Vector3(0.9f, 0.9f, 0.9f), new Color(0.16f, 0.1f, 0.22f)),
                 S("Blue Sigil", 55f, 2.8f, E(Element.Dark), None,
-                  PrimitiveType.Cylinder, new Vector3(0.9f, 0.7f, 0.9f), new Color(0.08f, 0.12f, 0.3f), 12),
+                  PrimitiveType.Cylinder, new Vector3(0.9f, 0.7f, 0.9f), new Color(0.08f, 0.12f, 0.3f)),
                 // Floor 2: fast Shadows (vehicles)
                 S("Killer Drive", 45f, 5.6f, E(Element.Light), None,
-                  PrimitiveType.Cube, new Vector3(1.1f, 0.6f, 1.6f), new Color(0.25f, 0.06f, 0.06f), 12, Fast),
+                  PrimitiveType.Cube, new Vector3(1.1f, 0.6f, 1.6f), new Color(0.25f, 0.06f, 0.06f), Fast),
                 S("Brave Wheel", 70f, 4.8f, E(Element.Ice), None,
-                  PrimitiveType.Cylinder, new Vector3(1.3f, 0.45f, 1.3f), new Color(0.22f, 0.16f, 0.05f), 14, Fast),
+                  PrimitiveType.Cylinder, new Vector3(1.3f, 0.45f, 1.3f), new Color(0.22f, 0.16f, 0.05f), Fast),
                 // Floor 3: tanky Shadows, ending with three Arcane Turrets
                 S("Champion Knight", 230f, 1.8f, E(Element.Wind), E(Element.Slash, Element.Strike, Element.Pierce),
-                  PrimitiveType.Capsule, new Vector3(0.95f, 0.95f, 0.95f), new Color(0.14f, 0.14f, 0.18f), 25),
+                  PrimitiveType.Capsule, new Vector3(0.95f, 0.95f, 0.95f), new Color(0.14f, 0.14f, 0.18f)),
                 S("Arcane Turret", 600f, 1.0f, E(Element.Elec), None,
-                  PrimitiveType.Cylinder, new Vector3(1.4f, 1.1f, 1.4f), new Color(0.2f, 0.18f, 0.1f), 40, rank: FloorBoss),
+                  PrimitiveType.Cylinder, new Vector3(1.4f, 1.1f, 1.4f), new Color(0.2f, 0.18f, 0.1f), rank: FloorBoss),
                 // Floor 4: flying Shadows
                 S("Writhing Tiara", 60f, 3.0f, E(Element.Ice), None,
-                  PrimitiveType.Sphere, new Vector3(0.8f, 0.55f, 0.8f), new Color(0.28f, 0.2f, 0.06f), 12, Fly),
+                  PrimitiveType.Sphere, new Vector3(0.8f, 0.55f, 0.8f), new Color(0.28f, 0.2f, 0.06f), Fly),
                 S("Tranquil Idol", 85f, 2.6f, E(Element.Dark), None,
-                  PrimitiveType.Capsule, new Vector3(0.6f, 0.6f, 0.6f), new Color(0.12f, 0.2f, 0.18f), 14, Fly),
+                  PrimitiveType.Capsule, new Vector3(0.6f, 0.6f, 0.6f), new Color(0.12f, 0.2f, 0.18f), Fly),
                 // Floor 5: everything at once, ending with the Sleeping Table
                 S("Death Twins", 130f, 2.8f, E(Element.Strike), None,
-                  PrimitiveType.Capsule, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.2f, 0.04f, 0.1f), 18),
+                  PrimitiveType.Capsule, new Vector3(0.8f, 0.8f, 0.8f), new Color(0.2f, 0.04f, 0.1f)),
                 S("Elegant Mother", 160f, 2.2f, E(Element.Elec, Element.Dark), None,
-                  PrimitiveType.Sphere, new Vector3(1.35f, 1.1f, 1.35f), new Color(0.25f, 0.08f, 0.2f), 20),
+                  PrimitiveType.Sphere, new Vector3(1.35f, 1.1f, 1.35f), new Color(0.25f, 0.08f, 0.2f)),
                 S("Constancy Relic", 140f, 2.4f, E(Element.Fire), None,
-                  PrimitiveType.Cube, new Vector3(1f, 1f, 1f), new Color(0.18f, 0.16f, 0.12f), 18),
+                  PrimitiveType.Cube, new Vector3(1f, 1f, 1f), new Color(0.18f, 0.16f, 0.12f)),
                 S("Magical Magus", 120f, 3.0f, E(Element.Fire), None,
-                  PrimitiveType.Capsule, new Vector3(0.75f, 0.85f, 0.75f), new Color(0.1f, 0.06f, 0.22f), 18),
+                  PrimitiveType.Capsule, new Vector3(0.75f, 0.85f, 0.75f), new Color(0.1f, 0.06f, 0.22f)),
                 S("Hakurou Musha", 420f, 2.6f, E(Element.Light, Element.Dark), None,
-                  PrimitiveType.Capsule, new Vector3(1.1f, 1.2f, 1.1f), new Color(0.3f, 0.3f, 0.32f), 35),
+                  PrimitiveType.Capsule, new Vector3(1.1f, 1.2f, 1.1f), new Color(0.3f, 0.3f, 0.32f)),
                 table,
                 // Floor 6: placeholder boss until the Jailer (#12)
                 S("The Reaper", 3200f, 1.1f, None, None,
-                  PrimitiveType.Capsule, new Vector3(1.3f, 1.5f, 1.3f), new Color(0.02f, 0.02f, 0.02f), 0, rank: ShadowRank.Boss),
+                  PrimitiveType.Capsule, new Vector3(1.3f, 1.5f, 1.3f), new Color(0.02f, 0.02f, 0.02f), rank: ShadowRank.Boss),
             };
         }
 
@@ -109,9 +109,34 @@ namespace MidnightHour
             };
         }
 
+        // SP numbers (STORY.md §2): all PLACEHOLDERS to tune in playtesting (#17).
+        public const int MemberStartSP = 70, MemberMaxSP = 100, MakotoStartSP = 120, MakotoMaxSP = 200;
+
+        /// <summary>Placement cost of each Persona (its owner's SP). Placeholders to tune (#17).</summary>
+        static readonly Dictionary<string, int> PlacementCosts = new Dictionary<string, int>
+        {
+            // members
+            { "Io", 30 }, { "Hermes", 40 }, { "Polydeuces", 30 }, { "Penthesilea", 35 },
+            { "Palladion", 45 }, { "Nemesis", 35 }, { "Cerberus", 30 }, { "Castor", 45 },
+            // Makoto
+            { "Orpheus", 20 }, { "Jack Frost", 30 }, { "Sarasvati", 35 }, { "Oberon", 30 }, { "Thoth", 40 }, { "Shiisaa", 25 },
+            { "Thor", 35 }, { "Melchizedek", 35 }, { "Lakshmi", 30 }, { "Pixie", 25 }, { "Valkyrie", 30 },
+        };
+
+        static TowerDef Cost(TowerDef t)
+        {
+            if (PlacementCosts.TryGetValue(t.displayName, out int cost)) t.placementCost = cost;
+            return t;
+        }
+
         static MemberDef M(PartyMember id, string name, TowerDef persona)
         {
-            return new MemberDef { id = id, displayName = name, persona = persona };
+            return new MemberDef
+            {
+                id = id, displayName = name, persona = Cost(persona),
+                startSP = MemberStartSP, maxSP = MemberMaxSP,
+                skill = Skills.For(id, persona.element),
+            };
         }
 
         static TowerDef With(TowerDef t, System.Action<TowerDef, RoleStats> tune)
@@ -173,7 +198,7 @@ namespace MidnightHour
         {
             const PartyMember Mk = PartyMember.Makoto;
             const PersonaSource Movie = PersonaSource.Movie, Game = PersonaSource.Game;
-            return new List<TowerDef>
+            var list = new List<TowerDef>
             {
                 P("Orpheus", Mk, Arcana.Fool, Element.Fire, TowerRole.Generalist, Movie,
                   "Generalist. Balanced at everything; a solid tower to place first.",
@@ -225,16 +250,46 @@ namespace MidnightHour
                   1.8f, 38f, 11f, 9f, 1.8f, 0.25f, new Color(0.9f, 0.3f, 0.3f)),
                   (t, r) => { r.fastBonus = 1f; }),
             };
+            foreach (var t in list) Cost(t);
+            return list;
         }
+
+        /// <summary>Each member's signature skill (STORY.md §5). #10 ships one generic area skill per member as the test skill.</summary>
+        static class Skills
+        {
+            public static SkillDef For(PartyMember id, Element element)
+            {
+                return new SkillDef
+                {
+                    displayName = ElementInfo.SpellFamily(element).Length > 0 ? "Ma" + ElementInfo.SpellFamily(element).ToLowerInvariant() : "Burst",
+                    description = "Test skill: damages every Shadow in an area with this member's element.",
+                    cost = 30, cooldown = 15f, targeting = SkillTargeting.Area, effect = SkillEffect.AreaDamage,
+                    element = element, power = 40f, radius = 3f,
+                };
+            }
+
+            /// <summary>Makoto's one skill: swap a placed Persona for another (the Wild Card).</summary>
+            public static SkillDef PersonaSwap()
+            {
+                return new SkillDef
+                {
+                    displayName = "Persona Swap",
+                    description = "Swap one of Makoto's placed Personas for another in the same spot. Costs the incoming Persona's placement cost.",
+                    cost = 0, cooldown = 20f, targeting = SkillTargeting.Swap, effect = SkillEffect.PersonaSwap,
+                };
+            }
+        }
+
+        public static SkillDef PersonaSwap() { return Skills.PersonaSwap(); }
 
         static SpawnGroup G(int enemy, int count, float interval, float delay = 0f)
         {
             return new SpawnGroup { enemyIndex = enemy, count = count, interval = interval, delayBefore = delay };
         }
 
-        static WaveDef W(int clearBonus, params SpawnGroup[] groups)
+        static WaveDef W(params SpawnGroup[] groups)
         {
-            var w = new WaveDef { title = "Wave", clearBonus = clearBonus };
+            var w = new WaveDef { title = "Wave" };
             w.groups.AddRange(groups);
             return w;
         }
@@ -274,26 +329,26 @@ namespace MidnightHour
             return new List<FloorDef>
             {
                 // 1: basic Shadows (teaches placement and weaknesses)
-                F(1, Layout1, W(25, G(Maya, 6, 1.1f)),
-                     W(50, G(Sigil, 4, 1.5f), G(Maya, 6, 0.9f, 1.5f))),
+                F(1, Layout1, W(G(Maya, 6, 1.1f)),
+                     W(G(Sigil, 4, 1.5f), G(Maya, 6, 0.9f, 1.5f))),
                 // 2: fast Shadows (teaches skills)
-                F(2, Layout2, W(25, G(Drive, 5, 1.2f)),
-                     W(50, G(Wheel, 4, 1.4f), G(Drive, 6, 0.8f, 1.5f))),
+                F(2, Layout2, W(G(Drive, 5, 1.2f)),
+                     W(G(Wheel, 4, 1.4f), G(Drive, 6, 0.8f, 1.5f))),
                 // 3: tanky Shadows, ending with three Arcane Turrets (the 122F boss in the original game)
-                F(3, Layout3, W(25, G(Knight, 3, 2.5f)),
-                     W(50, G(Knight, 4, 2f)),
-                     W(75, G(Turret, 3, 3f))),
+                F(3, Layout3, W(G(Knight, 3, 2.5f)),
+                     W(G(Knight, 4, 2f)),
+                     W(G(Turret, 3, 3f))),
                 // 4: flying Shadows
-                F(4, Layout4, W(25, G(Tiara, 6, 1f)),
-                     W(50, G(Idol, 4, 1.4f), G(Tiara, 5, 0.8f, 1.5f))),
+                F(4, Layout4, W(G(Tiara, 6, 1f)),
+                     W(G(Idol, 4, 1.4f), G(Tiara, 5, 0.8f, 1.5f))),
                 // 5: everything at once, plus Hakurou Musha, ending with the Sleeping Table (the 135F sub-boss)
-                F(5, Layout5, W(25, G(Twins, 4, 1.2f), G(Relic, 3, 1.6f, 1f)),
-                     W(50, G(Mother, 3, 1.8f), G(Magus, 4, 1.1f, 1f)),
-                     W(75, G(Musha, 2, 3f), G(Twins, 3, 1f, 1f), G(Magus, 3, 1f, 1f)),
-                     W(100, G(Table, 1, 1f))),
+                F(5, Layout5, W(G(Twins, 4, 1.2f), G(Relic, 3, 1.6f, 1f)),
+                     W(G(Mother, 3, 1.8f), G(Magus, 4, 1.1f, 1f)),
+                     W(G(Musha, 2, 3f), G(Twins, 3, 1f, 1f), G(Magus, 3, 1f, 1f)),
+                     W(G(Table, 1, 1f))),
                 // 6: boss floor. The Reaper + mixed summons are placeholders for the Jailer and its summons (#12)
-                F(6, Layout6, W(50, G(Maya, 6, 0.6f), G(Drive, 4, 0.8f, 1f), G(Tiara, 4, 0.9f, 1f)),
-                     W(0, G(Reaper, 1, 1f), G(Knight, 3, 2f, 2f), G(Idol, 3, 1.2f, 1f))),
+                F(6, Layout6, W(G(Maya, 6, 0.6f), G(Drive, 4, 0.8f, 1f), G(Tiara, 4, 0.9f, 1f)),
+                     W(G(Reaper, 1, 1f), G(Knight, 3, 2f, 2f), G(Idol, 3, 1.2f, 1f))),
             };
         }
 

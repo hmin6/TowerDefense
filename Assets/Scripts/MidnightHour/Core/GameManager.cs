@@ -26,7 +26,6 @@ namespace MidnightHour
         public static GameManager Instance { get; private set; }
 
         [Header("Rules")]
-        public int startingSP = 350;
         public float weaknessMultiplier = 1.5f;
         public float resistMultiplier = 0.5f;
         public float knockdownDuration = 1.6f;
@@ -43,6 +42,18 @@ namespace MidnightHour
         [Tooltip("Most towers allowed on the field at once, per floor (STORY.md: 8, 7, 6, 6, 5, 4). " +
                  "Floor N uses entry N; later floors reuse the last entry.")]
         public List<int> fieldLimits = new List<int> { 8, 7, 6, 6, 5, 4 };
+
+        [Header("SP (STORY.md §2): each member has their own; Makoto's Personas share his")]
+        public int makotoStartSP = 120;
+        public int makotoMaxSP = 200;
+        [Tooltip("SP the attacking tower's owner gets for each weakness hit.")]
+        public float spPerWeakness = 3f;
+        [Tooltip("SP every party member and Makoto get at each stairs breather.")]
+        public int breatherTopUp = 30;
+        [Tooltip("Fraction of the placement cost refunded when a tower is dismissed with X.")]
+        [Range(0f, 1f)] public float dismissRefund = 0.5f;
+        [Tooltip("Makoto's one skill.")]
+        public SkillDef personaSwap = new SkillDef();
 
         [Header("Party (STORY.md §2)")]
         [Tooltip("How many members join Makoto. STORY.md: 3. Keys 1-3 pick their Personas, so 3 is the maximum.")]
@@ -80,7 +91,6 @@ namespace MidnightHour
 
         public GameState State { get; private set; } = GameState.Briefing;
         public int StateChangedFrame { get; private set; } = -1;
-        public int SP { get; private set; }
         /// <summary>0-based floor the team is on (or, during the breather, the floor it's climbing to).</summary>
         public int FloorIndex { get; private set; }
         /// <summary>0-based wave within the current floor.</summary>
@@ -139,7 +149,8 @@ namespace MidnightHour
         AudioSource sfx;
         float allOutTimer;
         // Snapshot taken when a floor's deploy phase starts, so Retry floor can rewind to it.
-        int floorStartSP, floorStartKills, floorStartAllOuts;
+        int floorStartKills, floorStartAllOuts;
+        readonly Dictionary<PartyMember, float> floorStartSP = new Dictionary<PartyMember, float>();
 
         static readonly Color SealGold = new Color(1f, 0.85f, 0.2f);
         static readonly Color DangerRed = new Color(0.86f, 0.06f, 0.12f);
@@ -166,7 +177,6 @@ namespace MidnightHour
             Floors = floors ?? new List<FloorDef>();
             spawner = waveSpawner;
             applyLayout = layout;
-            SP = startingSP;
             Time.timeScale = 1f;
         }
 
@@ -288,8 +298,6 @@ namespace MidnightHour
         void WaveCleared()
         {
             var floor = CurrentFloor;
-            var wave = floor.waves[WaveInFloor];
-            SP += wave.clearBonus;
             WaveInFloor++;
             if (WaveInFloor < floor.waves.Count)
             {
@@ -320,6 +328,8 @@ namespace MidnightHour
                 return;
             }
             ApplyFloorLayout();
+            // The breather on the stairs: a small SP top-up for the party and Makoto (STORY.md default).
+            if (breatherTopUp > 0) GainSPAll(breatherTopUp);
             ScanIsBreather = true;
             SetState(GameState.Scan); // the breather on the stairs, with Fuuka's preview of the next floor
             Banner("SEAL BROKEN", SealGold);
@@ -337,10 +347,15 @@ namespace MidnightHour
         void EnterFloor()
         {
             SetState(GameState.Planning);
-            floorStartSP = SP;
+            floorStartSP.Clear();
+            foreach (var kv in sp) floorStartSP[kv.Key] = kv.Value;
             floorStartKills = Kills;
             floorStartAllOuts = AllOutCount;
-            Banner($"{FloorTitle(FloorIndex).ToUpperInvariant()}  -  THE STAIRS SEAL BEHIND YOU", Color.white);
+            if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
+            if (!AnyoneCanPlace())
+                Banner("S.E.E.S. IS OUT OF SP!", DangerRed); // Fuuka's warning; there's no extra game-over rule
+            else
+                Banner($"{FloorTitle(FloorIndex).ToUpperInvariant()}  -  THE STAIRS SEAL BEHIND YOU", Color.white);
         }
 
         void ApplyFloorLayout()
@@ -361,8 +376,7 @@ namespace MidnightHour
 
         public void OnEnemyKilled(Enemy e)
         {
-            Kills++;
-            SP += e.Def.spReward;
+            Kills++; // kills give no SP (STORY.md §2)
             PlaySfx(killSound, 0.5f);
         }
 
@@ -391,7 +405,9 @@ namespace MidnightHour
         {
             if (State != GameState.GameOver || CurrentFloor == null) return;
             ClearBoard();
-            SP = floorStartSP;
+            sp.Clear();
+            foreach (var kv in floorStartSP) sp[kv.Key] = kv.Value;
+            if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
             Kills = floorStartKills;
             AllOutCount = floorStartAllOuts;
             allOutTimer = 0f;
@@ -410,7 +426,8 @@ namespace MidnightHour
             ClearBoard();
 
             for (int i = 0; i < ranks.Length; i++) ranks[i] = 0;
-            SP = startingSP;
+            ResetSP();
+            if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
             FloorIndex = 0;
             WaveInFloor = 0;
             WaveGapTimer = 0f;
@@ -543,6 +560,8 @@ namespace MidnightHour
                     ? $"{def.displayName} is already on the field (each Persona only once)"
                     : $"{MemberName(def.user)}'s {def.displayName} is already on the field (one tower per member)";
             if (FieldFull) return $"Field limit reached ({TowerCount}/{FieldLimit}). Press X on a tower to dismiss it.";
+            if (!CanAfford(def.user, def.placementCost))
+                return $"{MemberName(def.user)} needs {def.placementCost} SP (has {SP(def.user)})";
             return null;
         }
 
@@ -561,16 +580,124 @@ namespace MidnightHour
         {
             if (!CanPlaceNow || typeIndex < 0 || typeIndex >= Towers.Count) return false;
             var def = Towers[typeIndex];
-            if (PlacementBlockReason(def) != null) return false; // placing is free; only the rules can block it
+            if (PlacementBlockReason(def) != null) return false; // rules: once each, field limit, the owner's SP
+            if (!SpendSP(def.user, def.placementCost)) return false;
             Factory.BuildTower(def, typeIndex, position);
             return true;
         }
 
-        /// <summary>X on a tower: it leaves the field, freeing its slot so that Persona can be placed again.</summary>
+        /// <summary>Persona Swap: <paramref name="outgoing"/> leaves and <paramref name="incoming"/> is built on the same spot.</summary>
+        public bool SwapTower(Tower outgoing, TowerDef incoming)
+        {
+            int index = Towers.IndexOf(incoming);
+            if (outgoing == null || index < 0) return false;
+            Vector3 at = outgoing.transform.position;
+            RemoveTower(outgoing);
+            Factory.BuildTower(incoming, index, at);
+            return true;
+        }
+
+        /// <summary>X on a tower: it leaves the field, freeing its slot, and refunds part of its placement cost.</summary>
         public void DismissTower(Tower t)
         {
             if (t == null || !CanPlaceNow) return;
+            int refund = t.Def != null ? Mathf.FloorToInt(t.Def.placementCost * dismissRefund) : 0;
+            if (refund > 0)
+            {
+                GainSP(t.Def.user, refund);
+                if (HUD.Instance != null) HUD.Instance.Float(t.transform.position + Vector3.up * 2.5f, $"+{refund} SP", SpBlue, 22, 1f);
+            }
             RemoveTower(t);
+        }
+
+        // ------------------------------------------------------------ SP (STORY.md §2): individual pools
+
+        public static readonly Color SpBlue = new Color(0.45f, 0.7f, 1f);
+        readonly Dictionary<PartyMember, float> sp = new Dictionary<PartyMember, float>();
+
+        /// <summary>Everyone's SP back to their starting values (a new climb). Benched members keep their pool between floors.</summary>
+        void ResetSP()
+        {
+            sp.Clear();
+            sp[PartyMember.Makoto] = Mathf.Min(makotoStartSP, makotoMaxSP);
+            foreach (var m in Members) sp[m.id] = Mathf.Min(m.startSP, m.maxSP);
+        }
+
+        public int SP(PartyMember who)
+        {
+            return sp.TryGetValue(who, out float v) ? Mathf.FloorToInt(v) : 0;
+        }
+
+        public int MaxSP(PartyMember who)
+        {
+            if (who == PartyMember.Makoto) return makotoMaxSP;
+            var m = Member(who);
+            return m != null ? m.maxSP : 0;
+        }
+
+        public MemberDef Member(PartyMember who)
+        {
+            foreach (var m in Members) if (m.id == who) return m;
+            return null;
+        }
+
+        public bool CanAfford(PartyMember who, int cost)
+        {
+            return cost <= 0 || SP(who) >= cost;
+        }
+
+        public bool SpendSP(PartyMember who, int cost)
+        {
+            if (cost <= 0) return true;
+            if (!CanAfford(who, cost)) return false;
+            sp[who] = sp[who] - cost;
+            return true;
+        }
+
+        /// <summary>Adds SP to one pool, up to its maximum.</summary>
+        public void GainSP(PartyMember who, float amount)
+        {
+            if (amount <= 0f || who == PartyMember.None) return;
+            sp.TryGetValue(who, out float v);
+            sp[who] = Mathf.Min(MaxSP(who), v + amount);
+        }
+
+        /// <summary>SP to every party member and Makoto (Thoth, the breather top-up, the Opulent Hand).</summary>
+        public void GainSPAll(float amount)
+        {
+            GainSP(PartyMember.Makoto, amount);
+            foreach (var id in party) GainSP(id, amount);
+        }
+
+        /// <summary>A weakness hit gives the attacker's owner a little SP.</summary>
+        public void OnWeaknessHit(PartyMember attacker, Vector3 at)
+        {
+            if (attacker == PartyMember.None || spPerWeakness <= 0f) return;
+            int before = SP(attacker);
+            GainSP(attacker, spPerWeakness);
+            if (SP(attacker) > before && HUD.Instance != null)
+                HUD.Instance.Float(at + Vector3.up * 1.8f, $"+{spPerWeakness:0} SP", SpBlue, 16, 0.7f);
+        }
+
+        /// <summary>True if any party member (or Makoto) can afford to place at least one of their Personas.</summary>
+        public bool AnyoneCanPlace()
+        {
+            foreach (var d in Towers) if (CanAfford(d.user, d.placementCost)) return true;
+            return false;
+        }
+
+        /// <summary>The party members in tower-bar order (keys 1-3, skills Q/E/T).</summary>
+        public List<PartyMember> PartyInOrder()
+        {
+            var list = new List<PartyMember>();
+            for (int i = 0; i < MemberTowerCount && i < Towers.Count; i++) list.Add(Towers[i].user);
+            return list;
+        }
+
+        public Tower TowerOf(TowerDef def)
+        {
+            foreach (var t in Tower.All) if (t != null && t.Def == def) return t;
+            return null;
         }
 
         // ------------------------------------------------------------ Social Links (no longer ranked; #14 removes them)
@@ -599,20 +726,15 @@ namespace MidnightHour
 
         // ------------------------------------------------------------ Thoth (SP battery)
 
-        float spCarry;
-
-        /// <summary>Thoth regenerates SP while he's on the field during a battle (STORY.md §5).</summary>
+        /// <summary>
+        /// Thoth regenerates SP for every party member, Makoto included (STORY.md default), while he's on the
+        /// field during a battle.
+        /// </summary>
         void RegenerateSP(float dt)
         {
             foreach (var t in Tower.All)
                 if (t != null && t.Def != null && t.Def.role == TowerRole.SpBattery && !t.IsChained)
-                    spCarry += t.Def.roleStats.spPerSecond * dt;
-            int whole = Mathf.FloorToInt(spCarry);
-            if (whole > 0)
-            {
-                SP += whole;
-                spCarry -= whole;
-            }
+                    GainSPAll(t.Def.roleStats.spPerSecond * dt);
         }
 
         // ------------------------------------------------------------ All-Out Attack

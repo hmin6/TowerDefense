@@ -37,10 +37,22 @@ namespace MidnightHour
         public float frameMargin = 1.5f;
 
         [Header("Rules")]
-        public int startingSP = 350;
         [Tooltip("Field limit per floor: the most towers on the field at once (STORY.md §2: 8, 7, 6, 6, 5, 4).\n" +
-                 "Placing is free; this is the only limit. Floor N uses entry N.")]
+                 "Floor N uses entry N. Nothing raises it.")]
         public List<int> fieldLimits = new List<int>();
+
+        [Header("SP (STORY.md §2). Each member's own SP is on their Members entry.")]
+        [Tooltip("Makoto's pool, shared by all his Personas: SP at the start of the climb.")]
+        public int makotoStartSP = DefaultContent.MakotoStartSP;
+        public int makotoMaxSP = DefaultContent.MakotoMaxSP;
+        [Tooltip("SP the attacking tower's owner gets for each weakness hit.")]
+        public float spPerWeakness = 3f;
+        [Tooltip("SP every party member and Makoto get at each stairs breather (STORY.md default).")]
+        public int breatherTopUp = 30;
+        [Tooltip("Fraction of the placement cost refunded when you dismiss a tower with X (STORY.md default: 0.5).")]
+        [Range(0f, 1f)] public float dismissRefund = 0.5f;
+        [Tooltip("Makoto's one skill: Persona Swap. Its SP cost is the incoming Persona's placement cost.")]
+        public SkillDef personaSwap = DefaultContent.PersonaSwap();
 
         [Header("Look (Tziah I: gold, palace-like corridors)")]
         public bool buildEnvironment = true;
@@ -76,7 +88,8 @@ namespace MidnightHour
         //   v4 (#7):  Makoto's attackers got theirs (chain lightning, multishot, interceptor, anti-air).
         //   v5 (#8):  Jack Frost's mines, Melchizedek's pulse and Shiisaa's last line.
         //   v6 (#9):  Sarasvati's and Lakshmi's auras, Thoth's SP regeneration.
-        const int ContentVersion = 6;
+        //   v7 (#10): individual SP (member pools, placement costs) and skills; kills and waves give no SP.
+        const int ContentVersion = 7;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -93,6 +106,7 @@ namespace MidnightHour
                 pathColor = new Color(0.8f, 0.62f, 0.22f);
             }
             ResetContent();
+            personaSwap = DefaultContent.PersonaSwap();
             contentVersion = ContentVersion;
         }
 
@@ -142,8 +156,13 @@ namespace MidnightHour
             var systems = new GameObject("Game Systems");
             var spawner = systems.AddComponent<WaveSpawner>();
             var gm = systems.AddComponent<GameManager>();
-            gm.startingSP = startingSP;
             gm.fieldLimits = fieldLimits;
+            gm.makotoStartSP = makotoStartSP;
+            gm.makotoMaxSP = makotoMaxSP;
+            gm.spPerWeakness = spPerWeakness;
+            gm.breatherTopUp = breatherTopUp;
+            gm.dismissRefund = dismissRefund;
+            gm.personaSwap = personaSwap;
             gm.weakSound = weakSound;
             gm.allOutSound = allOutSound;
             gm.killSound = killSound;
@@ -152,6 +171,7 @@ namespace MidnightHour
             gm.Configure(enemies, floors, spawner, ApplyFloorLayout);
             gm.ConfigureRoster(members, makotoPersonas);
 
+            systems.AddComponent<SkillSystem>();
             var placer = systems.AddComponent<TowerPlacer>();
             placer.mapHalfExtents = boardHalfSize - Vector2.one * 0.8f;
             placer.pathClearance = pathWidth * 0.5f + 0.7f;
