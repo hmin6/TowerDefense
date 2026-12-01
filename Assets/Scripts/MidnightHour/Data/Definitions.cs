@@ -390,6 +390,10 @@ namespace MidnightHour
     {
         [Tooltip("Shown on banners, the status panel and Fuuka's scan.")]
         public string title = "Floor";
+        [Tooltip("Its floor number in Tartarus's Tziah I block (114-138F), shown next to the title. 0 = hide.")]
+        public int tartarusFloor = 0;
+        [Tooltip("What Fuuka says when the team arrives on this floor.")]
+        [TextArea(2, 4)] public string fuukaArrival = "";
         [Tooltip("The floor's waves, in order. The seal breaks when the last one is cleared.")]
         public List<WaveDef> waves = new List<WaveDef>();
         [Tooltip("This floor's layout: its path from the spawn to the team's holdout (2+ points on the 40 x 26 m board,\n" +

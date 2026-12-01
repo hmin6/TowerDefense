@@ -141,6 +141,20 @@ namespace MidnightHour
             return string.IsNullOrEmpty(t) ? $"Floor {floor + 1}" : t;
         }
 
+        /// <summary>"Floor 1  ·  116F": the title plus its Tartarus floor number (if it has one).</summary>
+        public string FloorLabel(int floor)
+        {
+            if (floor < 0 || floor >= Floors.Count) return "";
+            int tf = Floors[floor].tartarusFloor;
+            return tf > 0 ? $"{FloorTitle(floor)}  ·  {tf}F" : FloorTitle(floor);
+        }
+
+        /// <summary>Fuuka speaks (the navigator's line box). Interrupting lines replace whatever she was saying.</summary>
+        public void Fuuka(string line, bool interrupt = false)
+        {
+            if (HUD.Instance != null && !string.IsNullOrEmpty(line)) HUD.Instance.Fuuka(line, interrupt);
+        }
+
         readonly int[] ranks = new int[4];
         // The members chosen to go with Makoto. Cleared on restart: starting over means choosing again.
         readonly List<PartyMember> party = new List<PartyMember>();
@@ -278,6 +292,7 @@ namespace MidnightHour
             WaveInFloor = 0;
             WaveGapTimer = 0f;
             Banner("THE SHADOWS ARE COMING", DangerRed);
+            if (FloorIndex == 0) Fuuka(FuukaLines.FirstBattle);
             BeginWave();
         }
 
@@ -291,6 +306,13 @@ namespace MidnightHour
                 return;
             }
             spawner.Begin(floor.waves[WaveInFloor], Enemies);
+            // Fuuka calls out a floor boss (the Arcane Turrets, the Sleeping Table) as its wave starts.
+            foreach (var g in floor.waves[WaveInFloor].groups)
+                if (g.enemyIndex >= 0 && g.enemyIndex < Enemies.Count && Enemies[g.enemyIndex].rank == ShadowRank.FloorBoss)
+                {
+                    Fuuka(FuukaLines.FloorBoss(Enemies[g.enemyIndex], g.count), true);
+                    break;
+                }
             if (floor.waves.Count > 1 && WaveInFloor > 0)
                 Banner($"WAVE {WaveInFloor + 1} / {floor.waves.Count}", DangerRed);
         }
@@ -324,6 +346,7 @@ namespace MidnightHour
             {
                 SetState(GameState.Victory);
                 Banner("THE LAST SEAL BREAKS", SealGold);
+                Fuuka(FuukaLines.Victory, true);
                 PlaySfx(victorySound);
                 return;
             }
@@ -333,6 +356,7 @@ namespace MidnightHour
             ScanIsBreather = true;
             SetState(GameState.Scan); // the breather on the stairs, with Fuuka's preview of the next floor
             Banner("SEAL BROKEN", SealGold);
+            Fuuka(FuukaLines.SealBroken, true);
         }
 
         /// <summary>Scan screen -> next step: Planning on arrival at floor 1, the party screen at a breather.</summary>
@@ -352,10 +376,16 @@ namespace MidnightHour
             floorStartKills = Kills;
             floorStartAllOuts = AllOutCount;
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
+            var floor = CurrentFloor;
+            if (floor != null) Fuuka(floor.fuukaArrival, true);
+            Fuuka(FuukaLines.Callout(ScanFloor(FloorIndex)));
             if (!AnyoneCanPlace())
+            {
                 Banner("S.E.E.S. IS OUT OF SP!", DangerRed); // Fuuka's warning; there's no extra game-over rule
+                Fuuka(FuukaLines.OutOfSP, true);
+            }
             else
-                Banner($"{FloorTitle(FloorIndex).ToUpperInvariant()}  -  THE STAIRS SEAL BEHIND YOU", Color.white);
+                Banner($"{FloorLabel(FloorIndex).ToUpperInvariant()}  -  THE STAIRS SEAL BEHIND YOU", Color.white);
         }
 
         void ApplyFloorLayout()
@@ -370,6 +400,7 @@ namespace MidnightHour
             if (spawner != null) spawner.Stop();
             SetState(GameState.GameOver);
             Banner("S.E.E.S. IS OVERRUN", DangerRed);
+            Fuuka(FuukaLines.Overrun, true);
             PlaySfx(gameOverSound);
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.8f);
         }
@@ -378,12 +409,17 @@ namespace MidnightHour
         public void OnBossAppeared(Enemy boss)
         {
             Banner($"{boss.Def.displayName.ToUpperInvariant()}  -  ITS CHAINS HOLD EVERY SEAL", DangerRed);
+            Fuuka(FuukaLines.BossAppears, true);
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.5f);
         }
 
         public void OnEnemyKilled(Enemy e)
         {
-            if (e.Def.IsBoss) Banner("THE CHAINS SHATTER", SealGold);
+            if (e.Def.IsBoss)
+            {
+                Banner("THE CHAINS SHATTER", SealGold);
+                Fuuka(FuukaLines.BossFalls, true);
+            }
             Kills++; // kills give no SP (STORY.md §2)
             PlaySfx(killSound, 0.5f);
         }
@@ -425,7 +461,8 @@ namespace MidnightHour
             GameSpeed = 1;
             ScanIsBreather = false;
             SetState(GameState.Scan); // arrival again: the stairs seal, Fuuka scans the floor
-            Banner($"RETRY  -  {FloorTitle(FloorIndex).ToUpperInvariant()}", Color.white);
+            Banner($"RETRY  -  {FloorLabel(FloorIndex).ToUpperInvariant()}", Color.white);
+            Fuuka(FuukaLines.Retry, true);
         }
 
         /// <summary>"Retreat": wipes the board and starts the climb again from floor 1 at the party screen (no scene reload).</summary>

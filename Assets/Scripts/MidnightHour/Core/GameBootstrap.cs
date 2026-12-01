@@ -63,8 +63,10 @@ namespace MidnightHour
         public Color wallColor = new Color(0.86f, 0.67f, 0.24f);
         [Tooltip("Meters between the pillars along each side of a corridor.")]
         public float pillarSpacing = 4f;
-        [Tooltip("The sickly green of the Dark Hour.")]
-        public Color skyColor = new Color(0.02f, 0.07f, 0.05f);
+        [Tooltip("Tartarus beyond the hall: a deep gold-black, also used for the fog.")]
+        public Color skyColor = new Color(0.09f, 0.065f, 0.025f);
+        [Tooltip("The warm gold light over the hall.")]
+        public Color lightColor = new Color(1f, 0.87f, 0.62f);
 
         [Header("Optional art overrides")]
         public GameObject groundPrefab;
@@ -91,7 +93,8 @@ namespace MidnightHour
         //   v7 (#10): individual SP (member pools, placement costs) and skills; kills and waves give no SP.
         //   v8 (#11): the members' signature skills.
         //   v9 (#12): the Jailer replaces the Reaper as floor 6's boss.
-        const int ContentVersion = 9;
+        //   v10 (#13): Tartarus floor numbers and Fuuka's arrival lines; the gold-black sky.
+        const int ContentVersion = 10;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -107,6 +110,7 @@ namespace MidnightHour
                 gridColor = new Color(0.62f, 0.47f, 0.16f, 0.35f);
                 pathColor = new Color(0.8f, 0.62f, 0.22f);
             }
+            if (contentVersion < 10) skyColor = new Color(0.09f, 0.065f, 0.025f);
             ResetContent();
             personaSwap = DefaultContent.PersonaSwap();
             contentVersion = ContentVersion;
@@ -281,16 +285,16 @@ namespace MidnightHour
                 if (l.type == LightType.Directional) { sun = l; break; }
             if (sun == null)
             {
-                sun = new GameObject("Moonlight").AddComponent<Light>();
+                sun = new GameObject("Tartarus Light").AddComponent<Light>();
                 sun.type = LightType.Directional;
             }
-            sun.color = new Color(0.72f, 1f, 0.8f);
-            sun.intensity = 1.05f;
+            sun.color = lightColor;
+            sun.intensity = 1.1f;
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
 
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.2f, 0.27f, 0.25f);
+            RenderSettings.ambientLight = new Color(0.33f, 0.27f, 0.17f); // warm, so the gold reads as gold
             RenderSettings.fog = true;
             RenderSettings.fogColor = skyColor;
             RenderSettings.fogMode = FogMode.Linear;
