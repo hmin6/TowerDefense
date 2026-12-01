@@ -21,7 +21,21 @@ namespace MidnightHour
             var rs = def.roleStats;
             float dmg = baseDamage;
             if (def.role == TowerRole.TankBuster && rs.heavyBonus > 0f && e.Def.maxHP >= rs.heavyHP) dmg *= 1f + rs.heavyBonus;
+            if (def.role == TowerRole.Interceptor && rs.fastBonus > 0f && e.Def.movement == ShadowMovement.Fast) dmg *= 1f + rs.fastBonus;
+            if (def.role == TowerRole.AntiAir && rs.flyingBonus > 0f && e.IsFlying) dmg *= 1f + rs.flyingBonus;
             return dmg;
+        }
+
+        /// <summary>
+        /// Target priority for a tower of this type (higher wins). Default: the Shadow furthest along the path.
+        /// Valkyrie takes the fastest first; Thor takes any flyer first.
+        /// </summary>
+        public static float TargetScore(TowerDef def, Enemy e)
+        {
+            float score = e.Distance;
+            if (def.role == TowerRole.Interceptor) score += e.CurrentSpeed * 1000f;
+            if (def.role == TowerRole.AntiAir && e.IsFlying) score += 100000f;
+            return score;
         }
 
         /// <summary>
@@ -67,7 +81,41 @@ namespace MidnightHour
                         r = HitResult.Killed;
                     break;
             }
+            if (def.role == TowerRole.ChainLightning && rs.chainJumps > 0) Chain(def, source, e, baseDamage);
             return r;
+        }
+
+        static readonly System.Collections.Generic.List<Enemy> chained = new System.Collections.Generic.List<Enemy>();
+
+        /// <summary>Oberon: the bolt jumps from Shadow to the nearest new Shadow in reach, weaker each time.</summary>
+        static void Chain(TowerDef def, Tower source, Enemy first, float baseDamage)
+        {
+            var rs = def.roleStats;
+            chained.Clear();
+            chained.Add(first);
+            Enemy from = first;
+            Vector3 fromPos = first.AimPoint;
+            float dmg = baseDamage;
+            for (int jump = 0; jump < rs.chainJumps; jump++)
+            {
+                Enemy next = null;
+                float best = rs.chainRange * rs.chainRange;
+                foreach (var e in Enemy.All)
+                {
+                    if (!CanAffect(def, e) || chained.Contains(e)) continue;
+                    float d2 = (e.AimPoint - fromPos).sqrMagnitude;
+                    if (d2 <= best) { best = d2; next = e; }
+                }
+                if (next == null) break;
+                dmg *= rs.chainFalloff;
+                Zap.Spawn(fromPos, next.AimPoint, def.color, 0.1f, 0.22f);
+                chained.Add(next);
+                Vector3 dir = next.AimPoint - fromPos;
+                fromPos = next.AimPoint;
+                from = next;
+                HitResult r = next.TakeDamage(DamageAgainst(def, next, dmg), def.element, dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.up, source);
+                if (r == HitResult.Knockdown && source != null) source.OneMore();
+            }
         }
     }
 }

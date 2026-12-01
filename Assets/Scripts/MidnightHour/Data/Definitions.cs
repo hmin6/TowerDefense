@@ -68,6 +68,11 @@ namespace MidnightHour
                 case TowerRole.Executioner: return $"{r.executeChance * 100f:0}% instant kill at or below {r.executeBelow * 100f:0}% HP";
                 case TowerRole.Debuffer: return $"Curse: +{(r.curseMultiplier - 1f) * 100f:0}% damage taken for {r.curseDuration:0.#}s";
                 case TowerRole.TankBuster: return $"+{r.heavyBonus * 100f:0}% vs Shadows with {r.heavyHP:0}+ max HP";
+                case TowerRole.Generalist: return "No special trick: solid at everything";
+                case TowerRole.ChainLightning: return $"Jumps to {r.chainJumps} more Shadows within {r.chainRange:0.#} m (x{r.chainFalloff:0.##} each)";
+                case TowerRole.Multishot: return $"Fires at up to {r.multishotTargets} Shadows at once";
+                case TowerRole.Interceptor: return $"Fastest Shadow first; +{r.fastBonus * 100f:0}% vs fast Shadows";
+                case TowerRole.AntiAir: return $"Flyers first; +{r.flyingBonus * 100f:0}% vs flying Shadows";
                 default: return "";
             }
         }
@@ -171,6 +176,26 @@ namespace MidnightHour
         public float heavyHP = 0f;
         [Tooltip("Extra damage against heavy Shadows (1 = double damage).")]
         public float heavyBonus = 0f;
+
+        [Header("Chain lightning (Oberon)")]
+        [Tooltip("How many more Shadows each hit jumps to.")]
+        public int chainJumps = 0;
+        [Tooltip("Furthest a jump can reach from the last Shadow hit (meters).")]
+        public float chainRange = 0f;
+        [Tooltip("Damage multiplier per jump (0.7 = each jump deals 70% of the one before).")]
+        [Range(0f, 1f)] public float chainFalloff = 0.7f;
+
+        [Header("Multishot (Pixie)")]
+        [Tooltip("Shadows targeted at once (one shot each).")]
+        public int multishotTargets = 0;
+
+        [Header("Interceptor (Valkyrie)")]
+        [Tooltip("Extra damage against fast Shadows (1 = double). Valkyrie also targets the fastest Shadow in range first.")]
+        public float fastBonus = 0f;
+
+        [Header("Anti-air (Thor)")]
+        [Tooltip("Extra damage against flying Shadows (1.5 = 2.5x). Thor also targets flyers first.")]
+        public float flyingBonus = 0f;
     }
 
     /// <summary>A S.E.E.S. member who can join the party. Each places exactly one tower: their own Persona.</summary>

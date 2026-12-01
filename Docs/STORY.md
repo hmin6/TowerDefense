@@ -258,3 +258,5 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #6 | Io's pushback can't move the final boss; floor bosses can be pushed. | Enemy.Shove |
 | #6 | Polydeuces's combo grows with each consecutive shot at the same Shadow (+15%, up to x7) and resets when he switches target. | Tower.Fire |
 | #6 | Hermes never targets flying Shadows (his splash is ground-only, so he'd waste shots on them). | RoleStats.groundOnly |
+| #7 | Valkyrie's 'fast Shadows' are the Fast movement type (Killer Drive, Brave Wheel), not a speed threshold. | RoleEffects.DamageAgainst |
+| #7 | Oberon's chain jumps deal damage (and can knock down) but don't repeat other on-hit effects. | RoleEffects.Chain |

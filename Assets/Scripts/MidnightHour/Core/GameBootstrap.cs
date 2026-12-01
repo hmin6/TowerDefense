@@ -73,7 +73,8 @@ namespace MidnightHour
         //   v1 (#5):  the starter Shadows were replaced by the Tziah I roster, and the floors index the new list.
         //   v2 (#25): every floor has its own Tziah I layout, and the board has the gold Tziah look.
         //   v3 (#6):  the member Personas got their role stats (pushback, combo, pierce, execute, curse, heavy).
-        const int ContentVersion = 3;
+        //   v4 (#7):  Makoto's attackers got theirs (chain lightning, multishot, interceptor, anti-air).
+        const int ContentVersion = 4;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
