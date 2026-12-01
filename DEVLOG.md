@@ -26,8 +26,37 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-12-01: #18 README, DEVLOG, credits, screenshot
+**Goal:** get the README and the docs ready to submit.
+
+### Done
+- **README:**
+  - author: Harrison Min ([hmin6](https://github.com/hmin6))
+  - the student's gameplay screenshot (`Docs/screenshot.png`, Floor 1 in battle), now committed with alt text
+  - checked against the game and corrected:
+    - targeting by role
+    - the help overlay is on by default
+    - Hermes and Jack Frost are the lobbed shots (not the starter kit's "Agi Inferno"), and Melchizedek has no projectile
+    - health-bar pips for every ailment
+    - the Shadow model look
+    - the full project structure
+    - the tested Unity version (6000.6.7f1, URP), instead of untested claims about 2022.3, Built-in and HDRP
+  - credits were already done in #20
+- **DEVLOG:** removed the 23 "Time spent: _(fill in)_" lines. The commit history shows when work landed, not how long it took, so they couldn't be filled honestly. The template keeps its own line for future entries.
+- **`Docs/REQUIREMENTS.md`:** the submission row (G4 / P3) is Done, so every requirement is now Done. It still notes that the PDF's due date has passed.
+
+### Problems & fixes
+- None.
+
+### AI prompts that mattered
+- "Check that the README's feature list, controls and A+ list match the current game."
+
+### Next
+- [ ] #17 playtest and tune
+
+---
+
 ## 2026-12-01: #20 Non-basic assets
-**Time spent:** _(fill in)_
 **Goal:** meet requirement A's "non-basic assets" with openly licensed models, music, sound effects and a font, and credit every one.
 
 ### Done
@@ -69,7 +98,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-12-01: #16 Requirement check
-**Time spent:** _(fill in)_
 **Goal:** check every CSCI 381 / 780 requirement against the game, and fix what code can fix.
 
 ### Done
@@ -94,7 +122,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: Fixes from the student's test of dev
-**Time spent:** _(fill in)_
 **Goal:** fix the HUD overlaps found in the first full test, add a way to reopen Fuuka's scan, and apply the student's decisions.
 
 ### Done
@@ -128,7 +155,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: Batch build complete (waiting for the student's test)
-**Time spent:** _(fill in)_
 **Goal:** build every remaining issue on `dev` in one go, then test the whole game once.
 
 ### Done
@@ -164,7 +190,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #17 Balance pass (defaults only)
-**Time spent:** _(fill in)_
 **Goal:** sensible default numbers before the first full playtest. Claude can't press Play, so this was a paper model, not a playtest.
 
 ### Done
@@ -197,7 +222,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #15 The Opulent Hand
-**Time spent:** _(fill in)_
 **Goal:** the optional treasure Shadow: rare, fast, runs for the exit, and gives everyone SP if you catch it.
 
 ### Done
@@ -220,7 +244,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #26 Story intro and the Floor 1 tutorial
-**Time spent:** _(fill in)_
 **Goal:** a short story intro before the party screen, and a Floor 1 that teaches the game with Fuuka's lines.
 
 ### Done
@@ -248,7 +271,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #14 Bonds between floors
-**Time spent:** _(fill in)_
 **Goal:** replace the starter kit's Social Links with bonds at the stairs breather.
 
 ### Done
@@ -271,7 +293,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #13 Fuuka's lines, story text and the Tziah gold look
-**Time spent:** _(fill in)_
 **Goal:** tell the STORY.md story through Fuuka, and finish the gold Tziah art direction.
 
 ### Done
@@ -300,7 +321,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #12 The Jailer
-**Time spent:** _(fill in)_
 **Goal:** the original floor-6 boss replaces the Reaper: it chains towers and summons Shadows.
 
 ### Done
@@ -327,7 +347,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #11 Signature skills
-**Time spent:** _(fill in)_
 **Goal:** each member's signature skill through the #10 skill system (Persona Swap already landed in #10).
 
 ### Done
@@ -354,7 +373,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #10 Individual SP and the skill system
-**Time spent:** _(fill in)_
 **Goal:** every party member has their own SP; placing and skills spend it; skills have buttons, targeting and cooldowns.
 
 ### Done
@@ -395,7 +413,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #9 Makoto's support Personas
-**Time spent:** _(fill in)_
 **Goal:** Sarasvati, Thoth and Lakshmi make the rest of the team better.
 
 ### Done
@@ -417,7 +434,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #8 Makoto's traps and area
-**Time spent:** _(fill in)_
 **Goal:** Jack Frost, Melchizedek and Shiisaa control space instead of picking single targets.
 
 ### Done
@@ -441,7 +457,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #7 Makoto's attackers
-**Time spent:** _(fill in)_
 **Goal:** Orpheus, Oberon, Pixie, Valkyrie and Thor each pick or hit targets in their own way.
 
 ### Done
@@ -466,7 +481,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #6 Member tower roles
-**Time spent:** _(fill in)_
 **Goal:** each of the 8 S.E.E.S. member towers gets its own role behaviour.
 
 ### Done
@@ -496,7 +510,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #25 Tartarus layouts, one per floor
-**Time spent:** _(fill in)_
 **Goal:** each floor gets its own gold Tziah I layout, and towers no longer carry over between floors.
 
 ### Done
@@ -524,7 +537,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-30: #22 Camera framing at any aspect ratio
-**Time spent:** _(fill in)_
 **Goal:** the camera frames the whole floor at every aspect ratio, and no HUD panel covers the path, the spawn or the goal.
 
 ### Done
@@ -547,7 +559,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-19: #5 Tziah I Shadow roster
-**Time spent:** _(fill in)_
 **Goal:** replace the starter Shadows with the Tziah I lineup from STORY.md §3: their original weaknesses, fast and flying Shadows, and the floor waves with their finales.
 
 ### Done
@@ -585,7 +596,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-18: #4 Floor progression
-**Time spent:** _(fill in)_
 **Goal:** replace nights and Free Time with six sealed floors of Tartarus: arrive, Fuuka's scan, deploy, the floor's waves, seal broken, the stairs breather, the next floor.
 
 ### Done
@@ -625,7 +635,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-18: #3 Field limit per floor
-**Time spent:** _(fill in)_
 **Goal:** placing is free; the only limit is the Jailer's field limit (8, 7, 6, 6, 5, 4), with each Persona on the field once and a dismiss screen when a floor's limit drops.
 
 ### Done
@@ -650,7 +659,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-18: #2 Party selection
-**Time spent:** _(fill in)_
 **Goal:** pick Makoto + 3 members before the climb, place only the party's Personas, and swap members at the break.
 
 ### Done
@@ -685,7 +693,6 @@ Template: copy this block for each session.
 ---
 
 ## 2026-11-18: Repo setup, issue plan, and #1 damage types + data model
-**Time spent:** _(fill in)_
 **Goal:** put the project on GitHub, turn STORY.md into issues, and lay the data foundation for the new design.
 
 ### Done
