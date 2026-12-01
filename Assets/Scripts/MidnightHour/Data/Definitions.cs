@@ -335,7 +335,8 @@ namespace MidnightHour
         public float modelHeight = 0f;
         [Tooltip("Turns the model (degrees) if it faces the wrong way along the path.")]
         public float modelYaw = 0f;
-        [Tooltip("How strongly the model is tinted with this Shadow's colour (0 = its own colours).")]
+        [Tooltip("Shadow look: how much of this Shadow's colour shows through the near-black body (0 = pitch black).\n" +
+                 "Treasure Shadows keep their own colours, tinted by this amount.")]
         [Range(0f, 1f)] public float modelTint = 0.45f;
         public AudioClip deathSound;
 

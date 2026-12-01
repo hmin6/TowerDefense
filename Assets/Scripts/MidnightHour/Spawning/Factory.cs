@@ -19,6 +19,16 @@ namespace MidnightHour
             BuildTowerVisual(def, root.transform, false, out Transform head, out Transform muzzle, out Transform figure);
             var tower = root.AddComponent<Tower>();
             tower.Init(def, typeIndex, head, muzzle, figure);
+            // The Persona's aura in its colour, wrapped around its figure (or the orb), with a blue flame on demand.
+            float fh = figure != null ? (def.modelHeight > 0f ? def.modelHeight : 1.5f) : 1f;
+            Transform anchor = figure != null ? figure : head;
+            if (figure == null)
+            {
+                anchor = new GameObject("Aura Anchor").transform;
+                anchor.SetParent(root.transform, false);
+                anchor.localPosition = Vector3.up * Mathf.Max(0.5f, def.height);
+            }
+            root.AddComponent<PersonaAura>().Init(def.color, anchor, fh);
             Flash.Spawn(groundPos + Vector3.up * 0.5f, def.color, 1.5f, 0.4f);
             return tower;
         }
@@ -99,7 +109,8 @@ namespace MidnightHour
                 root = new GameObject(def.displayName);
                 var model = Object.Instantiate(def.modelPrefab, root.transform);
                 Fit(model, def.modelHeight > 0f ? def.modelHeight : PlaceholderHeight(def), def.modelYaw, feetOnPivot: false);
-                Tint(model, def.color, def.modelTint);
+                if (def.rank == ShadowRank.Treasure) Tint(model, def.color, def.modelTint);
+                else ShadowBody(model, def);
                 AddEyes(root, def);
                 ModelAnimation.Play(model, ArtLibrary.ClipsFor(def.modelPrefab),
                                     def.movement == ShadowMovement.Flying ? "Fly" : "Walk", "Run", "Fly", "Move", "Idle");
@@ -117,7 +128,8 @@ namespace MidnightHour
                 root = GameObject.CreatePrimitive(def.shape);
                 root.name = def.displayName;
                 root.transform.localScale = def.scale;
-                root.GetComponent<Renderer>().sharedMaterial = VisualFactory.Lit(def.color, 0.1f);
+                bool treasure = def.rank == ShadowRank.Treasure;
+                root.GetComponent<Renderer>().sharedMaterial = treasure ? VisualFactory.Lit(def.color, 0.1f) : VisualFactory.Lit(ShadowColor(def), 0.05f);
                 AddMask(root, def);
             }
 
@@ -128,6 +140,7 @@ namespace MidnightHour
 
             var enemy = root.AddComponent<Enemy>();
             enemy.Init(def, typeIndex, path, startDistance);
+            if (def.rank != ShadowRank.Treasure) AddShadowSmoke(root, def);
             if (def.chainEvery > 0f || def.summonEvery > 0f) root.AddComponent<BossAbilities>();
             Flash.Spawn(enemy.AimPoint, new Color(0.6f, 0.2f, 1f), 1.2f, 0.35f);
             return enemy;
@@ -184,31 +197,106 @@ namespace MidnightHour
             }
         }
 
-        /// <summary>An imported Shadow still wears the white mask whose EYES glow in the colour of its first weakness.</summary>
+        // ---------------------------------------------------------------- The Shadow look (#20)
+        // Every Shadow is a near-black body trailing dark smoke, wearing a simple blue mask (an original design: a plain
+        // plate with a brow ridge and two dark eye slots). The EYES still glow in the colour of its first weakness.
+
+        static readonly Color Abyss = new Color(0.035f, 0.03f, 0.05f);
+        static readonly Color MaskBlue = new Color(0.16f, 0.36f, 0.92f);
+        static readonly Color MaskRim = new Color(0.07f, 0.16f, 0.5f);
+
+        /// <summary>Near-black with a hint of the Shadow's own colour, so types sharing a model still read apart.</summary>
+        static Color ShadowColor(EnemyDef def)
+        {
+            return Color.Lerp(Abyss, def.color, Mathf.Clamp01(def.modelTint));
+        }
+
+        /// <summary>Turns an imported model into a Shadow body: every material near-black (a slightly glossy ooze).</summary>
+        static void ShadowBody(GameObject model, EnemyDef def)
+        {
+            Color body = ShadowColor(def);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    r.GetPropertyBlock(tintBlock, i);
+                    tintBlock.SetColor("_BaseColor", body);
+                    tintBlock.SetColor("_Color", body);
+                    tintBlock.SetFloat("_Smoothness", 0.65f);
+                    tintBlock.SetFloat("_Glossiness", 0.65f);
+                    r.SetPropertyBlock(tintBlock, i);
+                }
+            }
+        }
+
+        /// <summary>Dark smoke boiling off the body and trailing behind it as it moves (world-space particles).</summary>
+        static void AddShadowSmoke(GameObject root, EnemyDef def)
+        {
+            Bounds b = VisualFactory.RendererBounds(root);
+            Vector3 c = root.transform.InverseTransformPoint(b.center);
+            float r = Mathf.Max(0.25f, Mathf.Max(b.extents.x, b.extents.z));
+            var ps = VisualFactory.Particles(root.transform, "Shadow Smoke", c);
+            ps.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, root.transform.localScale.x),
+                                                  1f / Mathf.Max(0.01f, root.transform.localScale.y),
+                                                  1f / Mathf.Max(0.01f, root.transform.localScale.z)); // undo a primitive's scale
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(r * 0.5f, r * 1.1f);
+            main.startColor = new Color(0.05f, 0.03f, 0.08f, 0.6f);
+            main.gravityModifier = -0.05f;
+            main.maxParticles = 50;
+            var em = ps.emission;
+            em.rateOverTime = 10f + r * 8f;
+            var sh = ps.shape;
+            sh.shapeType = ParticleSystemShapeType.Sphere;
+            sh.radius = r * 0.8f;
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(0.08f, 0.04f, 0.12f), 0f), new GradientColorKey(new Color(0.02f, 0.02f, 0.03f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.65f, 0.2f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(g);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 1.4f));
+            ps.Play();
+        }
+
+        /// <summary>The blue mask with its weakness-coloured eyes, built on a plate of the given size (local to <paramref name="parent"/>).</summary>
+        static void BuildMask(Transform parent, Vector3 at, Vector3 plate, EnemyDef def)
+        {
+            var mask = VisualFactory.Prim(PrimitiveType.Cube, parent, at, plate, MaskBlue, 0.35f, false, "Mask");
+            // A darker brow ridge across the top, and dark slots behind the eyes so any eye colour reads on the blue.
+            VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(0f, 0.42f, 0.4f), new Vector3(1.04f, 0.22f, 0.6f), MaskRim);
+            Color eye = def.IsBoss ? new Color(1f, 0.05f, 0.05f) : ElementInfo.GetColor(def.PrimaryWeakness);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(0.22f * side, 0.02f, 0.45f), new Vector3(0.26f, 0.55f, 0.4f), Color.black);
+                VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(0.22f * side, 0.02f, 0.7f), new Vector3(0.17f, 0.42f, 0.5f), eye, 3f);
+            }
+        }
+
+        /// <summary>An imported Shadow wears the blue mask whose EYES glow in the colour of its first weakness.</summary>
         static void AddEyes(GameObject root, EnemyDef def)
         {
             Bounds b = VisualFactory.RendererBounds(root);
             Vector3 c = b.center - root.transform.position;
             float w = Mathf.Clamp(b.extents.x * 1.1f, 0.25f, 1.2f);
-            var mask = VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(c.x, c.y + b.extents.y * 0.45f, c.z + b.extents.z + 0.03f),
-                                          new Vector3(w, Mathf.Max(0.12f, w * 0.28f), 0.06f), new Color(0.92f, 0.92f, 0.9f), 0f, false, "Mask");
-            Color eye = def.IsBoss ? new Color(1f, 0.05f, 0.05f) : ElementInfo.GetColor(def.PrimaryWeakness);
-            VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(-0.22f, 0.05f, 0.6f), new Vector3(0.18f, 0.45f, 0.5f), eye, 3f);
-            VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(0.22f, 0.05f, 0.6f), new Vector3(0.18f, 0.45f, 0.5f), eye, 3f);
+            BuildMask(root.transform, new Vector3(c.x, c.y + b.extents.y * 0.45f, c.z + b.extents.z + 0.03f),
+                      new Vector3(w, Mathf.Max(0.14f, w * 0.34f), 0.06f), def);
         }
 
-        /// <summary>White Shadow mask on the front. Its EYES glow in the colour of its first weakness.</summary>
+        /// <summary>The blue Shadow mask on the front of a placeholder shape. Its EYES glow in the colour of its first weakness.</summary>
         static void AddMask(GameObject root, EnemyDef def)
         {
             var mf = root.GetComponent<MeshFilter>();
             Vector3 ext = mf != null ? mf.sharedMesh.bounds.extents : Vector3.one * 0.5f;
             float faceY = def.shape == PrimitiveType.Capsule ? ext.y * 0.45f : ext.y * 0.2f;
 
-            var mask = VisualFactory.Prim(PrimitiveType.Cube, root.transform, new Vector3(0f, faceY, ext.z * 0.9f),
-                                          new Vector3(ext.x * 1.3f, 0.32f, 0.12f), new Color(0.92f, 0.92f, 0.9f), 0f, false, "Mask");
-            Color eye = def.IsBoss ? new Color(1f, 0.05f, 0.05f) : ElementInfo.GetColor(def.PrimaryWeakness);
-            VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(-0.22f, 0.05f, 0.6f), new Vector3(0.18f, 0.4f, 0.4f), eye, 3f);
-            VisualFactory.Prim(PrimitiveType.Cube, mask.transform, new Vector3(0.22f, 0.05f, 0.6f), new Vector3(0.18f, 0.4f, 0.4f), eye, 3f);
+            BuildMask(root.transform, new Vector3(0f, faceY, ext.z * 0.9f), new Vector3(ext.x * 1.3f, 0.36f, 0.12f), def);
 
             if (def.IsBoss)
             {

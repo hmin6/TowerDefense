@@ -69,6 +69,7 @@ namespace MidnightHour
         {
             float dt = Time.unscaledDeltaTime;
             bannerAge += dt;
+            noticeAge += dt;
             UpdateFuuka(dt);
             for (int i = floats.Count - 1; i >= 0; i--)
             {
@@ -91,6 +92,25 @@ namespace MidnightHour
             bannerText = text;
             bannerColor = color;
             bannerAge = 0f;
+        }
+
+        // ---- a small notice (e.g. the music volume), top centre, for a moment
+        string notice;
+        float noticeAge = 99f;
+
+        public void Notice(string text)
+        {
+            notice = text;
+            noticeAge = 0f;
+        }
+
+        void DrawNotice()
+        {
+            if (string.IsNullOrEmpty(notice) || noticeAge > 1.4f) return;
+            float a = noticeAge < 1f ? 1f : 1f - (noticeAge - 1f) / 0.4f;
+            Rect r = new Rect((W - 260f) * 0.5f, 196f, 260f, 40f);
+            Fill(r, new Color(0f, 0f, 0f, 0.8f * a));
+            Text(r, notice, sButton, new Color(1f, 1f, 1f, a), false);
         }
 
         // ---- Fuuka, the navigator: one line at a time, queued, each shown long enough to read.
@@ -258,10 +278,13 @@ namespace MidnightHour
             // Fuuka's box stays hidden while the Tab scan is open (her line waits and comes back when it closes).
             if (gm.State != GameState.Briefing && gm.State != GameState.Intro && !gm.ScanOpen) DrawFuuka(gm);
 
+            DrawNotice();
+
             if (gm.IsPaused)
             {
                 Fill(new Rect(0, H * 0.5f - 50, W, 100), new Color(0, 0, 0, 0.7f));
                 Text(new Rect(0, H * 0.5f - 50, W, 100), "PAUSED   -   Space: resume    R: retreat (restart the climb)", sBanner, White);
+                Text(new Rect(0, H * 0.5f + 56, W, 36), $"[ and ]  music volume: {Mathf.RoundToInt(gm.MusicVolume * 100f)}%", sCenter, Gold);
             }
         }
 
@@ -545,7 +568,7 @@ namespace MidnightHour
             return
                 $"[P] Aim: {(gm.pathAwareAim ? "PATH-AWARE" : "LINEAR LEAD")}    [L] Aim lines: {(gm.showAimLines ? "ON" : "OFF")}\n" +
                 $"[F] Speed x{gm.GameSpeed}    [Space] Pause    [WASD] Pan    [Scroll] Zoom\n" +
-                "[Tab] Fuuka's scan of this floor (the game waits)\n" +
+                "[Tab] Fuuka's scan of this floor (the game waits)    [ ] Music volume\n" +
                 "WEAKNESS hit = DOWN.  All down = ALL-OUT ATTACK!";
         }
 

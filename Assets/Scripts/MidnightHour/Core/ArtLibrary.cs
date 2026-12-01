@@ -79,8 +79,9 @@ namespace MidnightHour
             foreach (var mem in b.members) if (mem != null) FillTower(mem.persona);
             foreach (var t in b.makotoPersonas) FillTower(t);
 
-            if (b.music == null) b.music = Clip(Music + "Stage1");
-            if (b.bossMusic == null) b.bossMusic = Clip(Music + "BossFight");
+            if (b.deployMusic == null) b.deployMusic = Clip(Music + "Deploy");
+            if (b.music == null) b.music = Clip(Music + "Battle");
+            if (b.bossMusic == null) b.bossMusic = Clip(Music + "Boss");
             if (b.weakSound == null) b.weakSound = Clip(Sfx + "metal_01");
             if (b.allOutSound == null) b.allOutSound = Clip(Sfx + "spell_fire_05");
             if (b.killSound == null) b.killSound = Clip(Sfx + "creature_die_01");

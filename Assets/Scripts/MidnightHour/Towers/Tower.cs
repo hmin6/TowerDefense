@@ -219,8 +219,18 @@ namespace MidnightHour
             }
         }
 
+        PersonaAura aura;
+
+        /// <summary>The blue-flame shimmer (a few particles per shot, a burst for a skill).</summary>
+        public void Flare(int particles)
+        {
+            if (aura == null) aura = GetComponent<PersonaAura>();
+            if (aura != null) aura.Flare(particles);
+        }
+
         void Fire(Vector3 launch)
         {
+            Flare(5);
             float damage = EffectiveDamage;
             float size = 1f;
             var rs = Def.roleStats;
@@ -262,6 +272,7 @@ namespace MidnightHour
             if (!any) return;
 
             cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
+            Flare(14);
             float damage = EffectiveDamage;
             Vector3 c = transform.position;
             foreach (var e in new List<Enemy>(Enemy.All))
@@ -303,6 +314,7 @@ namespace MidnightHour
             if (launch.sqrMagnitude > 1e-4f)
                 head.rotation = Quaternion.LookRotation(launch);
             Projectile.Spawn(this, muzzle.position, launch, EffectiveDamage);
+            Flare(5);
             cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
         }
 

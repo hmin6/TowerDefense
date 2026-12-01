@@ -92,11 +92,19 @@ namespace MidnightHour
         [Tooltip("Font for headers, banners, buttons and names (body text keeps the default font).")]
         public Font displayFont;
 
-        [Header("Audio (optional)")]
-        public AudioClip music;
-        [Tooltip("Plays instead of the music while the final boss is on the field.")]
-        public AudioClip bossMusic;
+        [Header("Volume (also live in Play mode; [ and ] change the music in game)")]
+        [Tooltip("Music volume, 0-1.")]
         [Range(0f, 1f)] public float musicVolume = 0.4f;
+        [Tooltip("Sound-effects volume, 0-1.")]
+        [Range(0f, 1f)] public float sfxVolume = 0.7f;
+
+        [Header("Audio (optional)")]
+        [Tooltip("Eerie track for the deploy phase and the menus between floors.")]
+        public AudioClip deployMusic;
+        [Tooltip("Battle track, while the waves are coming.")]
+        public AudioClip music;
+        [Tooltip("Plays instead of the battle music while the final boss is on the field.")]
+        public AudioClip bossMusic;
         [Tooltip("Played when a skill goes off.")]
         public AudioClip skillSound;
         [Tooltip("Played when the Jailer chains a tower.")]
@@ -198,7 +206,12 @@ namespace MidnightHour
             fieldLimits = DefaultContent.FieldLimits();
         }
 
-        void OnValidate() { UpgradeContent(); }
+        void OnValidate()
+        {
+            UpgradeContent();
+            // Tuning the volumes in the Inspector during Play mode applies right away.
+            if (Application.isPlaying && GameManager.Instance != null) GameManager.Instance.SetVolumes(musicVolume, sfxVolume);
+        }
 
         void Reset()
         {
@@ -263,14 +276,11 @@ namespace MidnightHour
             placer.pathClearance = pathWidth * 0.5f + 0.7f;
             systems.AddComponent<HUD>().displayFont = displayFont;
 
-            if (music != null || bossMusic != null)
-            {
-                var src = cam.gameObject.AddComponent<AudioSource>();
-                src.loop = true;
-                src.volume = musicVolume;
-                src.spatialBlend = 0f;
-                gm.SetMusic(src, music, bossMusic);
-            }
+            var src = cam.gameObject.AddComponent<AudioSource>();
+            src.loop = true;
+            src.spatialBlend = 0f;
+            gm.SetMusic(src, deployMusic, music, bossMusic);
+            gm.SetVolumes(musicVolume, sfxVolume);
         }
 
         // ------------------------------------------------------------ Floor layout

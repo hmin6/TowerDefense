@@ -1,0 +1,10 @@
+Music in this folder. All three tracks are licensed CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Credit is given as each author asks (also in the project README). The downloads had no license files; this note records
+the license and attribution shown on each source page (checked 2026-12-01).
+
+Deploy.mp3  "Mysterious Ambience (song21)" by cynicmusic. Credit: pixelsphere.org
+            https://opengameart.org/content/mysterious-ambience-song21
+Battle.mp3  "Perpetual Tension" by Zander Noriega. Credit: Zander Noriega
+            https://opengameart.org/content/perpetual-tension
+Boss.mp3    "Omens" by Eliot Corley (el-corleo). Credit: Eliot Corley
+            https://opengameart.org/content/omens

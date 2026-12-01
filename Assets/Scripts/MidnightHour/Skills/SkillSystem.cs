@@ -260,6 +260,9 @@ namespace MidnightHour
 
             gm.SpendSP(who, cost);
             gm.PlaySfx(gm.skillSound, 0.8f);
+            // The caster's Persona flares with blue flame (for Persona Swap: the Persona that just came in).
+            var flaring = skill.effect == SkillEffect.PersonaSwap && incoming != null ? gm.TowerOf(incoming) : CasterTower(who);
+            if (flaring != null) flaring.Flare(40);
             cooldowns[who] = Mathf.Max(0f, skill.cooldown);
             gm.Banner($"{skill.displayName.ToUpperInvariant()}!", ElementInfo.GetColor(skill.element));
             Cancel();

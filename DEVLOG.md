@@ -48,9 +48,19 @@ Template: copy this block for each session.
 ### Problems & fixes
 - Kenney's sound packs need a signed link from their download button. Scripting that was blocked here, so CC0 packs from OpenGameArt (direct downloads) were used instead. Kenney's Impact and Interface Sounds are optional extras the student can add by hand.
 - I can't see the models in the Editor, so their facing, scale and materials are unverified. `modelYaw` / `modelHeight` / `modelTint` let the student correct any of them in the Inspector.
+- Matthew Pablo's "Colossal Boss Battle Theme" was CC-BY on OpenGameArt, but his own site now says to contact him before using his music, so "Omens" was used instead.
+- `ParticleSystemShapeType` has no cylinder, so the aura emits from a box column around the figure.
+
+- **Tartarus pass (same PR, after the first import):**
+  - **Music** replaced with darker CC-BY 3.0 tracks: "Mysterious Ambience" (cynicmusic, credit pixelsphere.org) while deploying and between floors, "Perpetual Tension" (Zander Noriega) in battle, and "Omens" (Eliot Corley) while the Jailer is out. `GameManager.UpdateMusic` picks the track from the phase.
+  - **Shadows:** a near-black glossy body, dark smoke particles, and a new simple blue mask (a plate with a brow ridge and dark eye slots), with the weakness-coloured eyes kept.
+  - **Personas:** `Towers/PersonaAura.cs` adds motes and a soft light in the Persona's colour, plus a blue-flame burst when it fires (5 particles), pulses (14) or uses a skill (40).
+  - **Volume:** `Music Volume` (0.4) and `Sfx Volume` (0.7) under GameBootstrap → Volume. They're tunable outside Play mode, apply live in Play mode, and **[** / **]** change the music in game (shown in a notice and on the pause screen).
+- **Particles** use a generated soft-dot texture (`VisualFactory.SoftParticleMaterial`), so there's no texture asset. `RendererBounds` now ignores particles and lines, so smoke doesn't inflate the freeze shell or the colliders.
 
 ### AI prompts that mattered
 - "Use only CC0 / free-license assets ... Wire them into the existing prefab and audio slots, record every asset's source and license in the README credits."
+- "Make the look and sound fit Tartarus."
 
 ### Next
 - [ ] Student imports and tests (Unity generates the `.meta` files, which go in this PR)

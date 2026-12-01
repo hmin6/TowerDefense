@@ -13,6 +13,7 @@ namespace MidnightHour
     {
         static Material baseLit;
         static Shader unlitShader;
+        static Material softParticle;
         static readonly Dictionary<long, Material> litCache = new Dictionary<long, Material>();
         static readonly Dictionary<int, Material> unlitCache = new Dictionary<int, Material>();
 
@@ -21,6 +22,7 @@ namespace MidnightHour
         {
             baseLit = null;
             unlitShader = null;
+            softParticle = null;
             litCache.Clear();
             unlitCache.Clear();
         }
@@ -78,6 +80,52 @@ namespace MidnightHour
             m.color = c;
             if (shared) unlitCache[key] = m;
             return m;
+        }
+
+        /// <summary>
+        /// A shared particle material: a soft round dot (generated, so no texture asset is needed) on the unlit,
+        /// vertex-coloured shader. Particle colours come from the particle system itself.
+        /// </summary>
+        public static Material SoftParticleMaterial()
+        {
+            if (softParticle != null) return softParticle;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "MH_SoftDot" };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            softParticle = Unlit(Color.white, shared: false);
+            softParticle.mainTexture = tex;
+            softParticle.name = "MH_SoftParticle";
+            return softParticle;
+        }
+
+        /// <summary>
+        /// A stopped particle system on a new child, with the soft-dot material, simulating in world space so trails stay
+        /// behind moving objects. Configure its modules, then call Play() (or Emit for bursts).
+        /// </summary>
+        public static ParticleSystem Particles(Transform parent, string name, Vector3 localPos)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = SoftParticleMaterial();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return ps;
         }
 
         public static GameObject Prim(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 localScale,
@@ -151,12 +199,17 @@ namespace MidnightHour
             return null;
         }
 
+        /// <summary>The bounds of an object's solid parts (particles, lines and trails don't count).</summary>
         public static Bounds RendererBounds(GameObject go)
         {
-            var rs = go.GetComponentsInChildren<Renderer>();
-            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
-            var b = rs[0].bounds;
-            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            bool any = false;
+            var b = new Bounds(go.transform.position, Vector3.one);
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+                if (!any) { b = r.bounds; any = true; }
+                else b.Encapsulate(r.bounds);
+            }
             return b;
         }
     }

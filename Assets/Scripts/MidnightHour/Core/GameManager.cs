@@ -95,15 +95,42 @@ namespace MidnightHour
         public AudioClip chainSound;
 
         AudioSource musicSource;
-        AudioClip normalMusic, bossMusic;
+        AudioClip deployMusic, battleMusic, bossMusic;
 
-        /// <summary>The music player (on the camera): the floor music, and the boss track while the Jailer is out.</summary>
-        public void SetMusic(AudioSource source, AudioClip normal, AudioClip boss)
+        /// <summary>Music volume (0-1). Set from GameBootstrap; [ and ] change it in game.</summary>
+        public float MusicVolume { get; private set; } = 0.4f;
+        /// <summary>Sound-effects volume (0-1).</summary>
+        public float SfxVolume { get; private set; } = 0.7f;
+
+        /// <summary>
+        /// The music player (on the camera). An eerie track for deploying and the menus between floors, a tense one
+        /// while the waves come, and a heavy one while the final boss is on the field (<see cref="UpdateMusic"/>).
+        /// </summary>
+        public void SetMusic(AudioSource source, AudioClip deploy, AudioClip battle, AudioClip boss)
         {
             musicSource = source;
-            normalMusic = normal;
+            deployMusic = deploy;
+            battleMusic = battle;
             bossMusic = boss;
-            SwitchMusic(normalMusic);
+            UpdateMusic();
+        }
+
+        public void SetVolumes(float music, float sfxVol)
+        {
+            MusicVolume = Mathf.Clamp01(music);
+            SfxVolume = Mathf.Clamp01(sfxVol);
+            if (musicSource != null) musicSource.volume = MusicVolume;
+            if (sfx != null) sfx.volume = SfxVolume;
+        }
+
+        void UpdateMusic()
+        {
+            bool bossOut = false;
+            foreach (var e in Enemy.All) if (e != null && e.IsAlive && e.Def.IsBoss) { bossOut = true; break; }
+            AudioClip want = bossOut && bossMusic != null ? bossMusic
+                           : State == GameState.Battle && battleMusic != null ? battleMusic
+                           : deployMusic != null ? deployMusic : battleMusic;
+            SwitchMusic(want);
         }
 
         void SwitchMusic(AudioClip clip)
@@ -111,6 +138,12 @@ namespace MidnightHour
             if (musicSource == null || clip == null || musicSource.clip == clip) return;
             musicSource.clip = clip;
             musicSource.Play();
+        }
+
+        void StepMusicVolume(float delta)
+        {
+            SetVolumes(Mathf.Round((MusicVolume + delta) * 10f) / 10f, SfxVolume);
+            if (HUD.Instance != null) HUD.Instance.Notice($"MUSIC {Mathf.RoundToInt(MusicVolume * 100f)}%");
         }
 
         /// <summary>What the player can place right now: the party members' Personas first, then Makoto's.</summary>
@@ -207,6 +240,7 @@ namespace MidnightHour
             sfx = gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
             sfx.spatialBlend = 0f;
+            sfx.volume = SfxVolume;
         }
 
         void OnDestroy()
@@ -238,6 +272,7 @@ namespace MidnightHour
         void Update()
         {
             HandleKeys();
+            UpdateMusic();
             if (tutorialHold > 0f)
             {
                 tutorialHold -= Time.unscaledDeltaTime;
@@ -263,6 +298,10 @@ namespace MidnightHour
 
         void HandleKeys()
         {
+            // Music volume works on every screen, even with the scan open or paused.
+            if (InputCompat.Down(GameKey.MusicDown)) StepMusicVolume(-0.1f);
+            if (InputCompat.Down(GameKey.MusicUp)) StepMusicVolume(0.1f);
+
             // Fuuka's scan, reopened mid-floor: while it's open, the game waits and only closing it does anything.
             if (ScanOpen)
             {
@@ -541,7 +580,6 @@ namespace MidnightHour
         public void OnBossAppeared(Enemy boss)
         {
             Banner($"{boss.Def.displayName.ToUpperInvariant()}  -  ITS CHAINS HOLD EVERY SEAL", DangerRed);
-            SwitchMusic(bossMusic);
             Fuuka(FuukaLines.BossAppears, true);
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.5f);
         }
@@ -595,7 +633,6 @@ namespace MidnightHour
         {
             if (State != GameState.GameOver || CurrentFloor == null) return;
             ClearBoard();
-            SwitchMusic(normalMusic);
             sp.Clear();
             foreach (var kv in floorStartSP) sp[kv.Key] = kv.Value;
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
@@ -618,7 +655,6 @@ namespace MidnightHour
             ClearBoard();
 
             bondRanks.Clear();
-            SwitchMusic(normalMusic);
             ResetSP();
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
             FloorIndex = 0;
