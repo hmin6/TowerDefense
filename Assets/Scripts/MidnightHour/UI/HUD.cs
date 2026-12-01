@@ -223,7 +223,9 @@ namespace MidnightHour
                 DrawFloats(cam);
             }
 
-            if (gm.State != GameState.Briefing) DrawStatus(gm);
+            // The status panel (floor, phase, FIELD, SHADOWS) belongs to the floor. The party screens have their own
+            // full-width banner over the same spot, so it's hidden there and comes back once the party is confirmed.
+            if (gm.State != GameState.Briefing && gm.State != GameState.PartySelect) DrawStatus(gm);
             DrawBossBar();
 
             if (gm.CanPlaceNow && !gm.ScanOpen)
