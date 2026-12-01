@@ -249,4 +249,5 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 
 | Issue | Decision | Where |
 |---|---|---|
-| _(filled in as each issue is built)_ | | |
+| #22 | The camera looks down at a fixed 52° and frames the floor's path, spawn and goal; you can still pan and zoom, and it re-frames on resize, help toggle, a bigger tower bar or a new floor. | CameraRig |
+| #22 | The SOCIAL LINKS sidebar was removed here (earlier than #14), because its ranks were always 0 and it covered the spawn. Its control hints moved into the help overlay. | HUD.DrawHelp |

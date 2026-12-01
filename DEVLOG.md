@@ -26,6 +26,29 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #22 Camera framing at any aspect ratio
+**Time spent:** _(fill in)_
+**Goal:** the camera frames the whole floor at every aspect ratio, and no HUD panel covers the path, the spawn or the goal.
+
+### Done
+- **Batch plan:** the student asked for every remaining issue to be built in one go on a new `dev` branch and tested once at the end. PR #27 (#5) was retargeted to `dev` and merged there. The student's default answers to the open questions are in STORY.md, marked "default, review after testing", with a new "Decisions to review" list.
+- **Framing solver** (`CameraRig.FrameHome` / `Solve`): with a fixed 52° pitch and the camera's real field of view and aspect, it iterates the camera position until all 8 corners of the floor's frame (path + spawn + goal + margin) project inside the HUD's free area, as large as possible. There are no fixed camera numbers any more.
+- **HUD free area** (`HUD.GetSafeViewports`): two candidates, below every top panel or beside the help panel, both above the tower bar (including Makoto's second row and the start-button strip). The camera picks the one that shows the board largest. `SafeAreaVersion` changes on resize, help toggle or bar growth, and the camera re-frames.
+- **The SOCIAL LINKS sidebar is gone** (its ranks were always 0). Its control hints moved into the help overlay, which now sizes itself to its text.
+- Pan limits follow the framed area, and the zoom-out limit is relative to the framed distance.
+- README: an A+ bullet for the adaptive framing.
+
+### Problems & fixes
+- Unity's generated csproj lists scripts by name, so a compile check from Claude Code wouldn't see new files. The check now builds a copy with a wildcard against Unity 6000.6.7f1's DLLs, outside `Temp/`.
+
+### AI prompts that mattered
+- "New plan: build all remaining issues in one batch; I'll test once at the end."
+
+### Next
+- [ ] #25 Tartarus layouts per floor
+
+---
+
 ## 2026-11-19: #5 Tziah I Shadow roster
 **Time spent:** _(fill in)_
 **Goal:** replace the starter Shadows with the Tziah I lineup from STORY.md §3: their original weaknesses, fast and flying Shadows, and the floor waves with their finales.
