@@ -74,7 +74,8 @@ namespace MidnightHour
         //   v2 (#25): every floor has its own Tziah I layout, and the board has the gold Tziah look.
         //   v3 (#6):  the member Personas got their role stats (pushback, combo, pierce, execute, curse, heavy).
         //   v4 (#7):  Makoto's attackers got theirs (chain lightning, multishot, interceptor, anti-air).
-        const int ContentVersion = 4;
+        //   v5 (#8):  Jack Frost's mines, Melchizedek's pulse and Shiisaa's last line.
+        const int ContentVersion = 5;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>

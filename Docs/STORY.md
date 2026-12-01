@@ -260,3 +260,5 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #6 | Hermes never targets flying Shadows (his splash is ground-only, so he'd waste shots on them). | RoleStats.groundOnly |
 | #7 | Valkyrie's 'fast Shadows' are the Fast movement type (Killer Drive, Brave Wheel), not a speed threshold. | RoleEffects.DamageAgainst |
 | #7 | Oberon's chain jumps deal damage (and can knock down) but don't repeat other on-hit effects. | RoleEffects.Chain |
+| #8 | Jack Frost lobs mines onto his stretch of corridor when no Shadow is in range, but only during a battle (no stockpiling in the deploy phase). Up to 4 mines, 20 s each. | Tower.PlantIdleMine |
+| #8 | Shiisaa's 'close to the team' means the last 14 m of path. | RoleStats.lastLineMeters |

@@ -642,7 +642,8 @@ namespace MidnightHour
         /// <summary>Rate, projectile speed and height: the three numbers requirement B compares.</summary>
         string TowerStatsLine(GameManager gm, TowerDef d)
         {
-            return $"Rate {gm.EffectiveFireRate(d):0.0#}/s   Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " (arc)" : "")}   Height {d.height:0.0} m";
+            string proj = d.role == TowerRole.Pulse ? "No projectile (pulse)" : $"Proj {d.projectileSpeed:0} m/s{(d.ballistic ? " (arc)" : "")}";
+            return $"Rate {gm.EffectiveFireRate(d):0.0#}/s   {proj}   Height {d.height:0.0} m";
         }
 
         void DrawPlacementHint(GameManager gm)

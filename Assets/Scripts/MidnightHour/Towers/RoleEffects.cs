@@ -15,6 +15,15 @@ namespace MidnightHour
             return e != null && e.IsAlive && !(def.roleStats.groundOnly && e.IsFlying);
         }
 
+        /// <summary>True if this tower may pick this Shadow as its target. Shiisaa only engages Shadows close to the team.</summary>
+        public static bool CanTarget(TowerDef def, Enemy e)
+        {
+            if (!CanAffect(def, e)) return false;
+            if (def.role == TowerRole.LastLine && def.roleStats.lastLineMeters > 0f && e.RemainingDistance > def.roleStats.lastLineMeters)
+                return false;
+            return true;
+        }
+
         /// <summary>Damage before weakness / resist, including role bonuses against this particular Shadow.</summary>
         public static float DamageAgainst(TowerDef def, Enemy e, float baseDamage)
         {

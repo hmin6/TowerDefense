@@ -123,7 +123,12 @@ namespace MidnightHour
         void Impact(Vector3 point, Enemy enemy, Vector3 travelDir)
         {
             done = true;
-            if (def.splashRadius > 0.01f)
+            if (def.role == TowerRole.Trapper)
+            {
+                // Jack Frost's lob doesn't hurt on landing: it plants a frost mine where it comes down.
+                FrostMine.Spawn(source, def, point, damage);
+            }
+            else if (def.splashRadius > 0.01f)
             {
                 Explode(point);
                 Flash.Spawn(point, def.color, def.splashRadius, 0.35f);

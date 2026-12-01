@@ -73,6 +73,9 @@ namespace MidnightHour
                 case TowerRole.Multishot: return $"Fires at up to {r.multishotTargets} Shadows at once";
                 case TowerRole.Interceptor: return $"Fastest Shadow first; +{r.fastBonus * 100f:0}% vs fast Shadows";
                 case TowerRole.AntiAir: return $"Flyers first; +{r.flyingBonus * 100f:0}% vs flying Shadows";
+                case TowerRole.Trapper: return $"Lobs frost mines on the path (up to {r.mineCap}); burst {r.mineBurstRadius:0.#} m, ground only";
+                case TowerRole.Pulse: return $"No projectile: hits every Shadow within {d.range:0.#} m every {1f / Mathf.Max(0.01f, d.fireRate):0.#}s";
+                case TowerRole.LastLine: return $"Only engages Shadows within {r.lastLineMeters:0} m of the team";
                 default: return "";
             }
         }
@@ -196,6 +199,20 @@ namespace MidnightHour
         [Header("Anti-air (Thor)")]
         [Tooltip("Extra damage against flying Shadows (1.5 = 2.5x). Thor also targets flyers first.")]
         public float flyingBonus = 0f;
+
+        [Header("Trapper (Jack Frost)")]
+        [Tooltip("Most frost mines this tower can have on the field at once.")]
+        public int mineCap = 0;
+        [Tooltip("Seconds before an untouched mine melts away (0 = never).")]
+        public float mineLife = 0f;
+        [Tooltip("A ground Shadow this close to the mine sets it off (meters).")]
+        public float mineTriggerRadius = 0.9f;
+        [Tooltip("Every ground Shadow this close is caught in the burst (meters).")]
+        public float mineBurstRadius = 2f;
+
+        [Header("Last line of defense (Shiisaa)")]
+        [Tooltip("Only engages Shadows with at most this many meters of path left before the team.")]
+        public float lastLineMeters = 0f;
     }
 
     /// <summary>A S.E.E.S. member who can join the party. Each places exactly one tower: their own Persona.</summary>

@@ -178,9 +178,17 @@ namespace MidnightHour
                 P("Orpheus", Mk, Arcana.Fool, Element.Fire, TowerRole.Generalist, Movie,
                   "Generalist. Balanced at everything; a solid tower to place first.",
                   1.2f, 21f, 12f, 8.5f, 2.2f, 0.3f, new Color(0.85f, 0.3f, 0.35f)),
-                P("Jack Frost", Mk, Arcana.Magician, Element.Ice, TowerRole.Trapper, Movie,
-                  "Trapper. Plants frost mines on the path that burst when Shadows step on them.",
+                With(P("Jack Frost", Mk, Arcana.Magician, Element.Ice, TowerRole.Trapper, Movie,
+                  "Trapper. Lobs frost mines onto the path that burst when ground Shadows step on them (flyers pass over).",
                   0.6f, 12f, 18f, 7.5f, 1.3f, 0.4f, new Color(0.7f, 0.92f, 1f)),
+                  (t, r) =>
+                  {
+                      t.ballistic = true;            // the mine is lobbed in an arc, aimed where the Shadow will be
+                      t.slowMultiplier = 0.6f;       // the burst chills
+                      t.slowDuration = 1.5f;
+                      r.groundOnly = true;
+                      r.mineCap = 4; r.mineLife = 20f; r.mineTriggerRadius = 0.9f; r.mineBurstRadius = 2f;
+                  }),
                 P("Sarasvati", Mk, Arcana.Priestess, Element.None, TowerRole.SupportAura, Movie,
                   "Support aura. Makes nearby towers fire faster.",
                   0.9f, 17f, 6f, 7f, 2.6f, 0.25f, new Color(0.55f, 0.95f, 0.85f)),
@@ -191,15 +199,16 @@ namespace MidnightHour
                 P("Thoth", Mk, Arcana.Hierophant, Element.Fire, TowerRole.SpBattery, Movie,
                   "SP battery. Generates team SP over time.",
                   0.7f, 13f, 8f, 7.5f, 3.6f, 0.3f, new Color(0.45f, 0.6f, 1f)),
-                P("Shiisaa", Mk, Arcana.Hierophant, Element.Strike, TowerRole.LastLine, Movie,
-                  "Last line of defense. Short range, but very heavy damage to any Shadow close to the team.",
-                  2.2f, 22f, 20f, 4.5f, 1.1f, 0.35f, new Color(0.95f, 0.55f, 0.25f)),
+                With(P("Shiisaa", Mk, Arcana.Hierophant, Element.Strike, TowerRole.LastLine, Movie,
+                  "Last line of defense. Short range, but very heavy damage to any Shadow close to the team. Place her near the holdout.",
+                  2.2f, 22f, 30f, 4.5f, 1.1f, 0.35f, new Color(0.95f, 0.55f, 0.25f)),
+                  (t, r) => { r.lastLineMeters = 14f; }),
                 With(P("Thor", Mk, Arcana.Chariot, Element.Elec, TowerRole.AntiAir, Movie,
                   "Anti-air. Heavy damage to flying Shadows, which he targets first.",
                   0.75f, 34f, 24f, 10f, 3.8f, 0.4f, new Color(0.75f, 0.8f, 1f)),
                   (t, r) => { r.flyingBonus = 1.5f; }),
                 P("Melchizedek", Mk, Arcana.Justice, Element.Light, TowerRole.Pulse, Movie,
-                  "Pulse. Damages every Shadow around it every few seconds, with no projectile.",
+                  "Pulse. Damages every Shadow around him every few seconds, with no projectile (so no projectile speed).",
                   0.4f, 11f, 16f, 6f, 3.2f, 0.45f, new Color(1f, 0.9f, 0.75f)),
                 P("Lakshmi", Mk, Arcana.Empress, Element.Ice, TowerRole.ResistanceBreaker, Game,
                   "Resistance breaker. Nearby Shadows lose their resistances.",
