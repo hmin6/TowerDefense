@@ -68,3 +68,9 @@ crashlytics-build.properties
 # OS junk
 .DS_Store
 Thumbs.db
+
+# ---- Local-only files ----
+# The course assignment PDF stays local (Docs/REQUIREMENTS.md quotes the requirements).
+/Docs/*.pdf
+# Windows folder settings
+desktop.ini
