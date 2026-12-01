@@ -85,9 +85,22 @@ namespace MidnightHour
         public GameObject goalPrefab;
         public GameObject spawnPrefab;
 
+        [Header("Art (#20)")]
+        [Tooltip("At startup, fill every EMPTY model / sound / music / font slot with the bundled CC0 / OFL assets\n" +
+                 "(Assets/Resources/MidnightHour). Anything you assign yourself always wins.")]
+        public bool useBundledArt = true;
+        [Tooltip("Font for headers, banners, buttons and names (body text keeps the default font).")]
+        public Font displayFont;
+
         [Header("Audio (optional)")]
         public AudioClip music;
+        [Tooltip("Plays instead of the music while the final boss is on the field.")]
+        public AudioClip bossMusic;
         [Range(0f, 1f)] public float musicVolume = 0.4f;
+        [Tooltip("Played when a skill goes off.")]
+        public AudioClip skillSound;
+        [Tooltip("Played when the Jailer chains a tower.")]
+        public AudioClip chainSound;
         public AudioClip weakSound;
         public AudioClip allOutSound;
         public AudioClip killSound;
@@ -208,6 +221,7 @@ namespace MidnightHour
         {
             UpgradeContent();
             FillMissing();
+            if (useBundledArt) ArtLibrary.Fill(this);
 
             Camera cam = SetupCamera();
             SetupLighting();
@@ -234,6 +248,8 @@ namespace MidnightHour
             gm.killSound = killSound;
             gm.gameOverSound = gameOverSound;
             gm.victorySound = victorySound;
+            gm.skillSound = skillSound;
+            gm.chainSound = chainSound;
             gm.Configure(enemies, floors, spawner, ApplyFloorLayout);
             gm.ConfigureRoster(members, makotoPersonas);
 
@@ -245,16 +261,15 @@ namespace MidnightHour
             var placer = systems.AddComponent<TowerPlacer>();
             placer.mapHalfExtents = boardHalfSize - Vector2.one * 0.8f;
             placer.pathClearance = pathWidth * 0.5f + 0.7f;
-            systems.AddComponent<HUD>();
+            systems.AddComponent<HUD>().displayFont = displayFont;
 
-            if (music != null)
+            if (music != null || bossMusic != null)
             {
                 var src = cam.gameObject.AddComponent<AudioSource>();
-                src.clip = music;
                 src.loop = true;
                 src.volume = musicVolume;
                 src.spatialBlend = 0f;
-                src.Play();
+                gm.SetMusic(src, music, bossMusic);
             }
         }
 

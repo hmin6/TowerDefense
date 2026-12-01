@@ -26,6 +26,38 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-12-01: #20 Non-basic assets
+**Time spent:** _(fill in)_
+**Goal:** meet requirement A's "non-basic assets" with openly licensed models, music, sound effects and a font, and credit every one.
+
+### Done
+- **Housekeeping:** merged PR #44 into `dev`, merged `dev` into `main` with a merge commit (PR #45, which closed #16), and fast-forwarded `dev` to `main`.
+- **Assets, all downloaded from their official pages and checked to be CC0 or SIL OFL** (they live in `Assets/Resources/MidnightHour/`, with license files or license notes beside them):
+  - **Quaternius Animated Monster Pack:** Bat, Dragon, Skeleton and Slime, used for 12 of the Shadow types
+  - **Quaternius LowPoly RPG Characters:** six figures used as stand-ins for the Personas (no Persona likeness)
+  - **Juhani Junkala, Chiptune Adventures:** a floor track and a boss track
+  - **SFX:** "80 CC0 RPG SFX" (rubberduck) and "RPG Sound Pack" (artisticdude)
+  - **Font:** Bebas Neue (OFL)
+- **Wiring** (`Core/ArtLibrary.cs`): at startup it fills every *empty* Model Prefab, sound, music and font slot by name, so anything assigned in the Inspector wins (GameBootstrap → Art → `Use Bundled Art`). This avoids hand-editing scene references or `.meta` files.
+- **Shadow models:** sized to the placeholder shape, centred (so towers still aim at the middle), tinted per type, and given the white mask with weakness-coloured eyes. Walk / Fly / Idle clips loop with the Playables API (`Core/ModelAnimation.cs`), so there's no Animator Controller asset. The Arcane Turret, Sleeping Table, Jailer and Opulent Hand keep their built shapes.
+- **Persona figures** stand on the tower pillars, so tower heights still differ (requirement B). They turn upright to face the target, while an invisible head pivot does the actual aiming.
+- **Audio:** a sound when a skill goes off, the Jailer's chain sound, and a boss track while the Jailer is out. Weakness, All-Out, kill, defeat and victory sounds, plus firing sounds by damage type (the fastest towers stay quiet). The display font is on headers, banners, buttons and names.
+- New per-model fields on towers and Shadows: `modelHeight`, `modelYaw`, `modelTint`.
+- **Docs:** README (the requirement-A row, credits, "Using your own art") and REQUIREMENTS.md (C11 / U11, G3, M1 and P4 done).
+
+### Problems & fixes
+- Kenney's sound packs need a signed link from their download button. Scripting that was blocked here, so CC0 packs from OpenGameArt (direct downloads) were used instead. Kenney's Impact and Interface Sounds are optional extras the student can add by hand.
+- I can't see the models in the Editor, so their facing, scale and materials are unverified. `modelYaw` / `modelHeight` / `modelTint` let the student correct any of them in the Inspector.
+
+### AI prompts that mattered
+- "Use only CC0 / free-license assets ... Wire them into the existing prefab and audio slots, record every asset's source and license in the README credits."
+
+### Next
+- [ ] Student imports and tests (Unity generates the `.meta` files, which go in this PR)
+- [ ] #18 README author, screenshot and final credits check
+
+---
+
 ## 2026-12-01: #16 Requirement check
 **Time spent:** _(fill in)_
 **Goal:** check every CSCI 381 / 780 requirement against the game, and fix what code can fix.

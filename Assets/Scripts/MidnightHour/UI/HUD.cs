@@ -13,6 +13,8 @@ namespace MidnightHour
         public static HUD Instance { get; private set; }
 
         public bool showHelp = true;
+        [Tooltip("Font for headers, banners, buttons and names (set by GameBootstrap; the bundled Bebas Neue by default).")]
+        public Font displayFont;
 
         const float RefHeight = 1080f;
         const float H = RefHeight;
@@ -272,6 +274,7 @@ namespace MidnightHour
             sSmall = new GUIStyle(sBody) { fontSize = 16 };
             sTiny = new GUIStyle(sBody) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             sHeader = new GUIStyle(sBody) { fontSize = 28, fontStyle = FontStyle.Bold, wordWrap = false };
+            if (displayFont != null) sHeader.font = displayFont; // titles, banners, floats and buttons below copy sHeader
             sTitle = new GUIStyle(sHeader) { fontSize = 84, fontStyle = FontStyle.BoldAndItalic };
             sTitleCenter = new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter };
             sCenter = new GUIStyle(sBody) { alignment = TextAnchor.UpperCenter };
@@ -279,6 +282,7 @@ namespace MidnightHour
             sFloat = new GUIStyle(sHeader) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
             sButton = new GUIStyle(sHeader) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
             sCardTitle = new GUIStyle(sBody) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
+            if (displayFont != null) sCardTitle.font = displayFont;
             sMini = new GUIStyle(sBody) { fontSize = 14, wordWrap = false, clipping = TextClipping.Clip };
             sMiniWrap = new GUIStyle(sBody) { fontSize = 14 };
             sHint = new GUIStyle(sBody) { wordWrap = false };

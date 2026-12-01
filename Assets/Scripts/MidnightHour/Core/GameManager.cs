@@ -91,6 +91,27 @@ namespace MidnightHour
         public AudioClip killSound;
         public AudioClip gameOverSound;
         public AudioClip victorySound;
+        public AudioClip skillSound;
+        public AudioClip chainSound;
+
+        AudioSource musicSource;
+        AudioClip normalMusic, bossMusic;
+
+        /// <summary>The music player (on the camera): the floor music, and the boss track while the Jailer is out.</summary>
+        public void SetMusic(AudioSource source, AudioClip normal, AudioClip boss)
+        {
+            musicSource = source;
+            normalMusic = normal;
+            bossMusic = boss;
+            SwitchMusic(normalMusic);
+        }
+
+        void SwitchMusic(AudioClip clip)
+        {
+            if (musicSource == null || clip == null || musicSource.clip == clip) return;
+            musicSource.clip = clip;
+            musicSource.Play();
+        }
 
         /// <summary>What the player can place right now: the party members' Personas first, then Makoto's.</summary>
         public List<TowerDef> Towers { get; private set; } = new List<TowerDef>();
@@ -520,6 +541,7 @@ namespace MidnightHour
         public void OnBossAppeared(Enemy boss)
         {
             Banner($"{boss.Def.displayName.ToUpperInvariant()}  -  ITS CHAINS HOLD EVERY SEAL", DangerRed);
+            SwitchMusic(bossMusic);
             Fuuka(FuukaLines.BossAppears, true);
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.5f);
         }
@@ -573,6 +595,7 @@ namespace MidnightHour
         {
             if (State != GameState.GameOver || CurrentFloor == null) return;
             ClearBoard();
+            SwitchMusic(normalMusic);
             sp.Clear();
             foreach (var kv in floorStartSP) sp[kv.Key] = kv.Value;
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
@@ -595,6 +618,7 @@ namespace MidnightHour
             ClearBoard();
 
             bondRanks.Clear();
+            SwitchMusic(normalMusic);
             ResetSP();
             if (SkillSystem.Instance != null) SkillSystem.Instance.ResetCooldowns();
             FloorIndex = 0;

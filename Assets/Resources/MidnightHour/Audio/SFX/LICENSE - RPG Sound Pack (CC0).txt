@@ -1,0 +1,5 @@
+"RPG Sound Pack" by artisticdude (OpenGameArt)
+File used: battle/swing2.wav
+Source: https://opengameart.org/content/rpg-sound-pack
+License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
+The download contained no license file; this note records the license shown on the source page (checked 2026-12-01).

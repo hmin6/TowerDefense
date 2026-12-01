@@ -1,0 +1,6 @@
+"80 CC0 RPG SFX" by rubberduck (OpenGameArt)
+Files used: metal_01, spell_fire_05, creature_die_01, creature_roar_02, creature_roar_03, item_gem_04, spell_01, spell_02,
+spell_fire_01, chain_01, item_coins_02 (.ogg)
+Source: https://opengameart.org/content/80-cc0-rpg-sfx
+License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
+The download contained no license file; this note records the license shown on the source page (checked 2026-12-01).

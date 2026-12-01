@@ -41,7 +41,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 | B | Limited number of towers | Placing a Persona costs its **owner's own SP**, and the **field limit** caps the towers on the field per floor: **8, 7, 6, 6, 5, 4** (the Jailer's seal tightens as you climb), and nothing raises it. Each Persona can be on the field once. Towers don't carry over: every floor has its own layout and starts with an empty field, so you redeploy within its limit. Press X on a tower to dismiss it. | `GameManager.FieldLimit`, `GameManager.PlacementBlockReason`, `GameManager.ClearField` |
 | B | Towers aim at the **predicted** location from current velocity and position | The closed-form quadratic intercept for straight shots, and a ballistic solver for arcing shots. Press **L** to see the lead lines. | `Towers/Aiming.cs`, `Tower.ComputeShot` |
 | A | Multiple enemy types with different speed and HP | **14 Tziah I Shadows + the Jailer + the Opulent Hand**, and every type has its own HP and its own speed (no two share either; the numbers are placeholders to tune in playtesting). The roster includes **fast** vehicles (Killer Drive 5.6 m/s, Brave Wheel 4.8 m/s), **flying** Shadows that hover above the path (Writhing Tiara, Tranquil Idol), a physical-resistant tank (Champion Knight), floor bosses (3× Arcane Turret at 600 HP, the Sleeping Table at 1500 HP), and **the Jailer** (3200 HP), an original final boss. | `Data/DefaultContent.cs` (`Enemies`, `Floors`), `Enemies/Enemy.cs` (`RideHeight`) |
-| A | Non-basic assets | _Fill in: list the imported models, textures, audio and fonts you used._ | `Credits` below |
+| A | Non-basic assets | Imported, openly licensed assets: **Quaternius 3D models** (animated monsters as 12 of the Shadow types, each tinted and sized, with its weakness-coloured eyes; RPG characters as the Persona figures standing on every tower), **music** by Juhani Junkala (a floor track and a boss track), **sound effects** (hits, weakness knockdowns, kills, skills, the Jailer's chains, All-Out Attack, defeat, victory) and the **Bebas Neue** display font. Every asset's source and license is in **Credits** below, and the license files sit next to the assets. | `Assets/Resources/MidnightHour/`, `Core/ArtLibrary.cs`, `Spawning/Factory.cs` |
 | A+ | Above and beyond | See the next section. | |
 
 ### A+ features
@@ -166,21 +166,28 @@ Assets/Scripts/MidnightHour/
 
 ## Using your own art
 
+The bundled assets live in `Assets/Resources/MidnightHour/`. At startup, `ArtLibrary` puts them into every **empty** slot (GameBootstrap → Art → `Use Bundled Art`), so anything you assign yourself wins.
+
 Select the `Game` object. In **GameBootstrap → Members** (each member's `Persona`), **Makoto Personas** or **Enemies**, drag a prefab into `Model Prefab`.
-- **Towers:** give the prefab a child named `Head` (rotates to aim) with a child named `Muzzle` (where shots spawn). If those are missing, they're created automatically.
-- **Enemies:** any model works. If it has no collider, a capsule collider is added automatically.
-- **Ground / goal / spawn**, music and SFX slots are on the same component.
+- **Towers:** the model is the Persona's figure. It stands on the tower's pillar (so tower heights still differ) and turns to face its target. `Model Height`, `Model Yaw` (if it faces the wrong way) and `Model Tint` fit it. A child named `Muzzle` is used as the shot origin if there is one.
+- **Enemies:** any model works. It's sized to the placeholder shape (or `Model Height`), centred so towers aim at its middle, tinted with the Shadow's colour, and given the white mask with weakness-coloured eyes. If it has no collider, a capsule collider is added automatically. Walk / Fly / Idle clips loop on their own (no Animator Controller needed).
+- **Ground / goal / spawn**, music (and boss music), SFX and the display font slots are on the same component.
 - For the glowing look, add **Bloom** to the URP Global Volume.
 
 ---
 
 ## Credits
 
-| Asset | Author / source | License / permission |
-|---|---|---|
-| _e.g. Character models_ | _source_ | _license_ |
-| _e.g. Music_ | _source_ | _license_ |
-| _e.g. SFX_ | _source_ | _license_ |
+| Asset | Used for | Author / source | License |
+|---|---|---|---|
+| **Animated Monster Pack** (Bat, Dragon, Skeleton, Slime) | 12 of the Shadow types | Quaternius, [OpenGameArt](https://opengameart.org/content/lowpoly-animated-monsters) | CC0 1.0 |
+| **LowPoly RPG Characters** (Cleric, Monk, Ranger, Rogue, Warrior, Wizard) | The Persona figures on the towers (stand-ins, not Persona likenesses) | Quaternius, [OpenGameArt](https://opengameart.org/content/lowpoly-rpg-characters) | CC0 1.0 |
+| **Chiptune Adventures**: "1. Stage 1", "3. Boss Fight" | Floor music, the Jailer's music | Juhani Junkala (SubspaceAudio), [OpenGameArt](https://opengameart.org/content/4-chiptunes-adventure) | CC0 1.0 |
+| **80 CC0 RPG SFX** (metal_01, spell_01, spell_02, spell_fire_01, spell_fire_05, creature_die_01, creature_roar_02, creature_roar_03, chain_01, item_gem_04, item_coins_02) | Weakness hits, skills, firing, All-Out Attack, kills, defeat, the Jailer, chains, victory, the Opulent Hand | rubberduck, [OpenGameArt](https://opengameart.org/content/80-cc0-rpg-sfx) | CC0 1.0 |
+| **RPG Sound Pack** (battle/swing2) | Physical towers firing | artisticdude, [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | CC0 1.0 |
+| **Bebas Neue** | Headers, banners, buttons, names | Ryoichi Tsunekawa / Dharma Type, [Google Fonts](https://fonts.google.com/specimen/Bebas+Neue) | SIL Open Font License 1.1 |
+
+All files are in `Assets/Resources/MidnightHour/`, with each pack's license (or, where the download had none, a note recording the license on its source page) next to it. Everything else (the board, corridors, holdout, the Jailer, the Turrets, the Sleeping Table and the Opulent Hand) is built from primitives at runtime.
 
 Inspired by the *Persona* series (Atlus). This is a fan-made class project and is not affiliated with Atlus or SEGA.
 

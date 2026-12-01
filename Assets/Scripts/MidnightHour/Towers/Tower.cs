@@ -74,12 +74,16 @@ namespace MidnightHour
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public void Init(TowerDef def, int typeIndex, Transform headTransform, Transform muzzleTransform)
+        Transform figure;
+
+        /// <param name="figureTransform">The Persona's figure standing on the pillar (null for the placeholder orb). It turns with the aim, upright.</param>
+        public void Init(TowerDef def, int typeIndex, Transform headTransform, Transform muzzleTransform, Transform figureTransform = null)
         {
             Def = def;
             TypeIndex = typeIndex;
             head = headTransform;
             muzzle = muzzleTransform;
+            figure = figureTransform;
             aimLine = VisualFactory.Line(transform, new Color(def.color.r, def.color.g, def.color.b, 0.8f), 0.05f, "Aim Line");
             aimLine.positionCount = 2;
             aimLine.enabled = false;
@@ -198,6 +202,7 @@ namespace MidnightHour
             LastAimPoint = aim;
             if (launch.sqrMagnitude > 1e-4f)
                 head.rotation = Quaternion.RotateTowards(head.rotation, Quaternion.LookRotation(launch), TurnSpeed * dt);
+            if (figure != null) figure.rotation = Quaternion.Euler(0f, head.eulerAngles.y, 0f);
 
             aimLine.enabled = gm.showAimLines;
             if (aimLine.enabled)

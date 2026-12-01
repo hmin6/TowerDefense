@@ -259,6 +259,7 @@ namespace MidnightHour
             if (!SkillEffects.Apply(who, skill, CasterTower(who), point, target, SwapOut, incoming)) return false;
 
             gm.SpendSP(who, cost);
+            gm.PlaySfx(gm.skillSound, 0.8f);
             cooldowns[who] = Mathf.Max(0f, skill.cooldown);
             gm.Banner($"{skill.displayName.ToUpperInvariant()}!", ElementInfo.GetColor(skill.element));
             Cancel();
