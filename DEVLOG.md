@@ -26,6 +26,34 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #25 Tartarus layouts, one per floor
+**Time spent:** _(fill in)_
+**Goal:** each floor gets its own gold Tziah I layout, and towers no longer carry over between floors.
+
+### Done
+- **Six layouts** (`DefaultContent.Layout1-6`, stored in each `FloorDef.pathPoints`): an S for the tutorial floor, long switchbacks for the fast Shadows, a spiral ending mid-floor, zigzag halls for the flyers, a long snake, and an inward spiral for the Jailer's lair. They run from 64 m to 152 m.
+- **Tziah I look**, built with `VisualFactory`:
+  - a gold floor with gilded tile lines
+  - a gold path with railings and glowing pillars along both edges (pieces that would land inside a bend are skipped)
+  - a palace colonnade around the hall
+  - a dark arch with a purple portal at the spawn
+  - the team's holdout: a gold dais in front of the sealed stairs, with chains, a padlock and a red S.E.E.S. banner (replacing the Clock Tower)
+- **No carry-over:** `FloorCleared` clears the field (`ClearField`), so every deploy phase starts at FIELD 0/limit.
+- **Removed:** the "THE SEAL TIGHTENS" dismiss screen (`GameState.Dismiss`, the marks, `DrawDismiss`), the party screen's dismiss warning and its "Leaving the field" list.
+- **Old scenes:** `ContentVersion` 2 upgrades step by step. v2 swaps in the new floors and the gold colours, and resets the content lists to the defaults, since nothing has been tuned yet.
+- README: the non-straight-path row, the limited-towers row, the floors and party bullets, and the controls.
+
+### Problems & fixes
+- Catmull-Rom smoothing overshoots at sharp corners. A quick script smoothed every layout the way `EnemyPath` does: floor 6 reached the board edge (|x| = 20) and floor 4 reached |z| = 12.5. Both were pulled in. Now every path stays on the board, and separate corridors are at least 5.4 m apart, so towers fit between them.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] M2: #6 member tower roles
+
+---
+
 ## 2026-11-30: #22 Camera framing at any aspect ratio
 **Time spent:** _(fill in)_
 **Goal:** the camera frames the whole floor at every aspect ratio, and no HUD panel covers the path, the spawn or the goal.

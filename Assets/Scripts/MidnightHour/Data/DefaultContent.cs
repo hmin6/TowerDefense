@@ -214,48 +214,65 @@ namespace MidnightHour
             return w;
         }
 
-        static FloorDef F(int number, params WaveDef[] waves)
+        static FloorDef F(int number, Vector3[] path, params WaveDef[] waves)
         {
             var f = new FloorDef { title = $"Floor {number}" };
+            f.pathPoints.AddRange(path);
             f.waves.AddRange(waves);
             for (int i = 0; i < f.waves.Count; i++) f.waves[i].title = $"Floor {number} - wave {i + 1}";
             return f;
         }
 
+        static Vector3[] Path(params float[] xz)
+        {
+            var p = new Vector3[xz.Length / 2];
+            for (int i = 0; i < p.Length; i++) p[i] = new Vector3(xz[i * 2], 0f, xz[i * 2 + 1]);
+            return p;
+        }
+
+        // Tziah I layouts (#25), one per floor, on the 40 x 26 m board. Each is a winding corridor from the
+        // spawn to the team's holdout, and they get longer and more twisted as the team climbs.
+        // Parallel corridors stay at least 6 m apart, so there's room to place towers between them.
+        static readonly Vector3[] Layout1 = Path(-18, 8, -8, 8, -8, -6, 8, -6, 8, 6, 18, 6);                         // an S: the tutorial floor
+        static readonly Vector3[] Layout2 = Path(-18, 10, 10, 10, 10, 1, -10, 1, -10, -8, 18, -8);                   // long straights for fast Shadows
+        static readonly Vector3[] Layout3 = Path(-18, -10, 14, -10, 14, 9, -13, 9, -13, -3, 6, -3, 6, 3);            // a spiral ending mid-floor
+        static readonly Vector3[] Layout4 = Path(-18, -9, -12, -9, -12, 9, -4, 9, -4, -9, 4, -9, 4, 9, 12, 9, 12, -6, 18, -6); // zigzag halls
+        static readonly Vector3[] Layout5 = Path(-18, 10, 14, 10, 14, 3.5f, -14, 3.5f, -14, -3, 14, -3, 14, -10, -18, -10);      // a long snake
+        static readonly Vector3[] Layout6 = Path(-18, -10, 14, -10, 14, 10, -14, 10, -14, -4, 7, -4, 7, 4, -6, 4);   // the Jailer's lair: a spiral inward
+
         /// <summary>
-        /// Six sealed floors with the Tziah I lineup (STORY.md §3). Each floor introduces one new thing.
-        /// Wave sizes and spacing are PLACEHOLDERS to tune in playtesting (#17). Every floor still uses the
-        /// board's default path until the Tartarus layouts (#25).
+        /// Six sealed floors with the Tziah I lineup (STORY.md §3), each on its own layout. Each floor introduces
+        /// one new thing. Wave sizes and spacing are PLACEHOLDERS to tune in playtesting (#17).
         /// </summary>
         public static List<FloorDef> Floors()
         {
             return new List<FloorDef>
             {
                 // 1: basic Shadows (teaches placement and weaknesses)
-                F(1, W(25, G(Maya, 6, 1.1f)),
+                F(1, Layout1, W(25, G(Maya, 6, 1.1f)),
                      W(50, G(Sigil, 4, 1.5f), G(Maya, 6, 0.9f, 1.5f))),
                 // 2: fast Shadows (teaches skills)
-                F(2, W(25, G(Drive, 5, 1.2f)),
+                F(2, Layout2, W(25, G(Drive, 5, 1.2f)),
                      W(50, G(Wheel, 4, 1.4f), G(Drive, 6, 0.8f, 1.5f))),
                 // 3: tanky Shadows, ending with three Arcane Turrets (the 122F boss in the original game)
-                F(3, W(25, G(Knight, 3, 2.5f)),
+                F(3, Layout3, W(25, G(Knight, 3, 2.5f)),
                      W(50, G(Knight, 4, 2f)),
                      W(75, G(Turret, 3, 3f))),
                 // 4: flying Shadows
-                F(4, W(25, G(Tiara, 6, 1f)),
+                F(4, Layout4, W(25, G(Tiara, 6, 1f)),
                      W(50, G(Idol, 4, 1.4f), G(Tiara, 5, 0.8f, 1.5f))),
                 // 5: everything at once, plus Hakurou Musha, ending with the Sleeping Table (the 135F sub-boss)
-                F(5, W(25, G(Twins, 4, 1.2f), G(Relic, 3, 1.6f, 1f)),
+                F(5, Layout5, W(25, G(Twins, 4, 1.2f), G(Relic, 3, 1.6f, 1f)),
                      W(50, G(Mother, 3, 1.8f), G(Magus, 4, 1.1f, 1f)),
                      W(75, G(Musha, 2, 3f), G(Twins, 3, 1f, 1f), G(Magus, 3, 1f, 1f)),
                      W(100, G(Table, 1, 1f))),
                 // 6: boss floor. The Reaper + mixed summons are placeholders for the Jailer and its summons (#12)
-                F(6, W(50, G(Maya, 6, 0.6f), G(Drive, 4, 0.8f, 1f), G(Tiara, 4, 0.9f, 1f)),
+                F(6, Layout6, W(50, G(Maya, 6, 0.6f), G(Drive, 4, 0.8f, 1f), G(Tiara, 4, 0.9f, 1f)),
                      W(0, G(Reaper, 1, 1f), G(Knight, 3, 2f, 2f), G(Idol, 3, 1.2f, 1f))),
             };
         }
 
-        /// <summary>A winding route across a 40 x 26 m board. The path is smoothed with Catmull-Rom curves.</summary>
+        /// <summary>The board's default path (used by a floor without its own). Smoothed with Catmull-Rom curves.</summary>
         public static List<Vector3> PathPoints()
         {
             return new List<Vector3>

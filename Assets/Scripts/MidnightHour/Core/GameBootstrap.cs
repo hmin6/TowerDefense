@@ -42,11 +42,15 @@ namespace MidnightHour
                  "Placing is free; this is the only limit. Floor N uses entry N.")]
         public List<int> fieldLimits = new List<int>();
 
-        [Header("Look")]
+        [Header("Look (Tziah I: gold, palace-like corridors)")]
         public bool buildEnvironment = true;
-        public Color groundColor = new Color(0.05f, 0.11f, 0.08f);
-        public Color gridColor = new Color(0.14f, 0.32f, 0.22f, 0.6f);
-        public Color pathColor = new Color(0.42f, 0.03f, 0.07f);
+        public Color groundColor = new Color(0.13f, 0.1f, 0.05f);
+        public Color gridColor = new Color(0.62f, 0.47f, 0.16f, 0.35f);
+        public Color pathColor = new Color(0.8f, 0.62f, 0.22f);
+        [Tooltip("Corridor railings, pillars, arches and the border columns.")]
+        public Color wallColor = new Color(0.86f, 0.67f, 0.24f);
+        [Tooltip("Meters between the pillars along each side of a corridor.")]
+        public float pillarSpacing = 4f;
         [Tooltip("The sickly green of the Dark Hour.")]
         public Color skyColor = new Color(0.02f, 0.07f, 0.05f);
 
@@ -64,18 +68,37 @@ namespace MidnightHour
         public AudioClip gameOverSound;
         public AudioClip victorySound;
 
-        // Bumped when DefaultContent changes shape in a way old scene data can't follow.
-        // v1 (#5): the starter Shadows were replaced by the Tziah I roster, and the floors index the new list.
-        const int ContentVersion = 1;
+        // Bumped when DefaultContent changes in a way old scene data can't follow (Main.unity stores these lists,
+        // and the scene's values always win over the defaults).
+        //   v1 (#5):  the starter Shadows were replaced by the Tziah I roster, and the floors index the new list.
+        //   v2 (#25): every floor has its own Tziah I layout, and the board has the gold Tziah look.
+        const int ContentVersion = 2;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
-        /// <summary>Replaces outdated saved content (here: the old 4-Shadow list) with the current defaults.</summary>
+        /// <summary>
+        /// Replaces outdated saved content with the current defaults, one version step at a time. Nothing has been
+        /// tuned in the Inspector yet (that's the balance pass, #17), so each step resets the content lists.
+        /// </summary>
         void UpgradeContent()
         {
             if (contentVersion >= ContentVersion) return;
+            if (contentVersion < 2)
+            {
+                groundColor = new Color(0.13f, 0.1f, 0.05f);
+                gridColor = new Color(0.62f, 0.47f, 0.16f, 0.35f);
+                pathColor = new Color(0.8f, 0.62f, 0.22f);
+            }
+            ResetContent();
+            contentVersion = ContentVersion;
+        }
+
+        void ResetContent()
+        {
             enemies = DefaultContent.Enemies();
             floors = DefaultContent.Floors();
-            contentVersion = ContentVersion;
+            members = DefaultContent.Members();
+            makotoPersonas = DefaultContent.MakotoPersonas();
+            fieldLimits = DefaultContent.FieldLimits();
         }
 
         void OnValidate() { UpgradeContent(); }
@@ -83,11 +106,7 @@ namespace MidnightHour
         void Reset()
         {
             contentVersion = ContentVersion;
-            enemies = DefaultContent.Enemies();
-            floors = DefaultContent.Floors();
-            members = DefaultContent.Members();
-            makotoPersonas = DefaultContent.MakotoPersonas();
-            fieldLimits = DefaultContent.FieldLimits();
+            ResetContent();
             pathControlPoints = DefaultContent.PathPoints();
         }
 
@@ -180,6 +199,7 @@ namespace MidnightHour
             if (buildEnvironment)
             {
                 BuildPathVisuals(path, layoutRoot);
+                BuildCorridor(path, layoutRoot);
                 BuildSpawnAndGoal(path, layoutRoot);
             }
             if (CameraRig.Instance != null) CameraRig.Instance.SetFrameBounds(LayoutFrameBounds());
@@ -192,7 +212,10 @@ namespace MidnightHour
             var b = new Bounds(pts.Count > 0 ? pts[0] : Vector3.zero, Vector3.zero);
             foreach (var p in pts) b.Encapsulate(p);
             b.Encapsulate(path.StartPoint + Vector3.up * 3f);     // spawn portal
-            b.Encapsulate(path.EndPoint + Vector3.up * 4f);       // the team's position
+            path.Evaluate(path.TotalLength, out Vector3 endDir);
+            endDir.y = 0f;
+            b.Encapsulate(path.EndPoint + endDir.normalized * 4.5f + Vector3.up * 3.5f);  // the holdout and its sealed stairs
+            b.Encapsulate(path.EndPoint + Vector3.up * 3f);
             float m = pathWidth * 0.5f + frameMargin;
             b.Expand(new Vector3(m * 2f, 0f, m * 2f));
             return b;
@@ -296,16 +319,28 @@ namespace MidnightHour
                 lr.SetPosition(1, new Vector3(boardHalfSize.x, 0.01f, z));
             }
 
-            // Border pillars (decoration, outside the build area).
+            // Palace colonnade around the board (decoration only: outside the build area, no colliders).
             var deco = new GameObject("Decor").transform;
             deco.SetParent(env, false);
-            for (int i = 0; i < 14; i++)
+            float bx = boardHalfSize.x + 1.4f, bz = boardHalfSize.y + 1.4f;
+            for (int i = 0; i <= 12; i++)
+                Column(deco, new Vector3(Mathf.Lerp(-bx, bx, i / 12f), 0f, bz), 5.5f, 0.75f);   // far side: tall
+            for (int i = 0; i <= 7; i++)
             {
-                float x = Mathf.Lerp(-boardHalfSize.x, boardHalfSize.x, i / 13f);
-                float h = 1.5f + Mathf.PerlinNoise(i * 0.7f, 0.3f) * 4f;
-                VisualFactory.Prim(PrimitiveType.Cube, deco, new Vector3(x, h * 0.5f, boardHalfSize.y + 1.5f),
-                                   new Vector3(1.2f, h, 1.2f), new Color(0.06f, 0.08f, 0.07f));
+                float z = Mathf.Lerp(-bz, bz, i / 7f);
+                Column(deco, new Vector3(-bx, 0f, z), 3.2f, 0.6f);                              // sides: lower
+                Column(deco, new Vector3(bx, 0f, z), 3.2f, 0.6f);
             }
+            // A low gilded wall on the near side, so the board reads as a hall without hiding anything.
+            VisualFactory.Prim(PrimitiveType.Cube, deco, new Vector3(0f, 0.2f, -bz), new Vector3(bx * 2f, 0.4f, 0.5f), wallColor * 0.8f, 0.1f);
+        }
+
+        /// <summary>A Tziah palace column: base, shaft and a glowing gold capital.</summary>
+        void Column(Transform parent, Vector3 at, float height, float width)
+        {
+            VisualFactory.Prim(PrimitiveType.Cube, parent, at + Vector3.up * 0.15f, new Vector3(width * 1.5f, 0.3f, width * 1.5f), wallColor * 0.7f);
+            VisualFactory.Prim(PrimitiveType.Cylinder, parent, at + Vector3.up * height * 0.5f, new Vector3(width, height * 0.5f, width), wallColor * 0.85f, 0.05f);
+            VisualFactory.Prim(PrimitiveType.Cube, parent, at + Vector3.up * (height + 0.2f), new Vector3(width * 1.6f, 0.4f, width * 1.6f), wallColor, 0.35f);
         }
 
         void EnsureGroundCollider()
@@ -351,45 +386,98 @@ namespace MidnightHour
             }
         }
 
+        /// <summary>
+        /// Tziah I corridor walls: a low gilded railing along both edges of the path, with pillars every
+        /// <see cref="pillarSpacing"/> meters. Pieces that would land on another stretch of the corridor (inside a
+        /// bend) are skipped. They have no colliders, so they never block placement, shots or knockdowns.
+        /// </summary>
+        void BuildCorridor(EnemyPath path, Transform parent)
+        {
+            var root = new GameObject("Corridor").transform;
+            root.SetParent(parent, false);
+            float half = pathWidth * 0.5f + 0.2f;
+            var pts = path.Points;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector3 a = pts[i], b = pts[i + 1], d = b - a;
+                float len = d.magnitude;
+                if (len < 1e-3f) continue;
+                Vector3 n = new Vector3(d.z, 0f, -d.x) / len;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 mid = (a + b) * 0.5f + n * half * side;
+                    if (path.DistanceToPathXZ(mid) < half - 0.05f) continue;
+                    var rail = VisualFactory.Prim(PrimitiveType.Cube, root, mid + Vector3.up * 0.22f, new Vector3(0.14f, 0.44f, len + 0.1f),
+                                                  wallColor * 0.9f, 0.08f);
+                    rail.transform.rotation = Quaternion.LookRotation(d);
+                    rail.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+            for (float dist = 1.5f; dist < path.TotalLength - 1.5f; dist += Mathf.Max(1f, pillarSpacing))
+            {
+                Vector3 p = path.Evaluate(dist, out Vector3 dir);
+                Vector3 n = new Vector3(dir.z, 0f, -dir.x);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 q = p + n * (half + 0.05f) * side;
+                    if (path.DistanceToPathXZ(q) < half - 0.05f) continue;
+                    VisualFactory.Prim(PrimitiveType.Cylinder, root, q + Vector3.up * 0.65f, new Vector3(0.32f, 0.65f, 0.32f), wallColor * 0.8f);
+                    VisualFactory.Prim(PrimitiveType.Sphere, root, q + Vector3.up * 1.45f, Vector3.one * 0.36f, wallColor, 0.9f);
+                }
+            }
+        }
+
         void BuildSpawnAndGoal(EnemyPath path, Transform parent)
         {
             Vector3 start = path.StartPoint;
             Vector3 end = path.EndPoint;
+            path.Evaluate(0f, out Vector3 startDir);
+            path.Evaluate(path.TotalLength, out Vector3 endDir);
+            startDir.y = 0f;
+            endDir.y = 0f;
 
-            // Spawn portal
-            if (spawnPrefab != null) Instantiate(spawnPrefab, start, Quaternion.identity, parent);
+            // Spawn: a dark gold arch where the Shadows pour out of Tartarus.
+            if (spawnPrefab != null) Instantiate(spawnPrefab, start, Quaternion.LookRotation(startDir), parent);
             else
             {
                 var portal = new GameObject("Spawn Portal").transform;
                 portal.SetParent(parent, false);
-                portal.position = start;
-                VisualFactory.Prim(PrimitiveType.Cylinder, portal, new Vector3(0f, 0.05f, 0f), new Vector3(2.6f, 0.05f, 2.6f),
-                                   new Color(0.45f, 0.1f, 0.85f), 1.8f);
+                portal.SetPositionAndRotation(start, Quaternion.LookRotation(startDir));
+                Color dark = Color.Lerp(wallColor, Color.black, 0.55f);
+                VisualFactory.Prim(PrimitiveType.Cube, portal, new Vector3(-1.7f, 1.6f, 0f), new Vector3(0.5f, 3.2f, 0.5f), dark);
+                VisualFactory.Prim(PrimitiveType.Cube, portal, new Vector3(1.7f, 1.6f, 0f), new Vector3(0.5f, 3.2f, 0.5f), dark);
+                VisualFactory.Prim(PrimitiveType.Cube, portal, new Vector3(0f, 3.35f, 0f), new Vector3(4.1f, 0.4f, 0.6f), wallColor, 0.3f);
+                VisualFactory.Prim(PrimitiveType.Cylinder, portal, new Vector3(0f, 0.05f, 0f), new Vector3(2.8f, 0.05f, 2.8f),
+                                   new Color(0.3f, 0.05f, 0.45f), 1.8f);
                 var cube = VisualFactory.Prim(PrimitiveType.Cube, portal, new Vector3(0f, 1.6f, 0f), Vector3.one * 0.8f,
-                                              new Color(0.6f, 0.2f, 1f), 2f);
+                                              new Color(0.55f, 0.15f, 0.9f), 2f);
                 var spin = cube.AddComponent<Spin>();
                 spin.degreesPerSecond = new Vector3(40f, 90f, 25f);
                 spin.bobHeight = 0.3f;
             }
 
-            // Goal: where the team holds out (the Clock Tower model is a placeholder until #13)
-            if (goalPrefab != null) Instantiate(goalPrefab, end, Quaternion.identity, parent);
+            // Goal: the team's holdout. A gold dais in front of the sealed staircase (its chains are the Jailer's).
+            if (goalPrefab != null) Instantiate(goalPrefab, end, Quaternion.LookRotation(endDir), parent);
             else
             {
-                var tower = new GameObject("Team Position").transform;
-                tower.SetParent(parent, false);
-                tower.position = end + new Vector3(1.2f, 0f, 0f);
-                VisualFactory.Prim(PrimitiveType.Cube, tower, new Vector3(0f, 3.5f, 0f), new Vector3(2.2f, 7f, 2.2f),
-                                   new Color(0.1f, 0.1f, 0.12f), 0f, keepCollider: false, name: "Body");
-                VisualFactory.Prim(PrimitiveType.Cube, tower, new Vector3(0f, 7.4f, 0f), new Vector3(2.6f, 0.8f, 2.6f),
-                                   new Color(0.3f, 0.03f, 0.06f));
-                var face = VisualFactory.Prim(PrimitiveType.Cylinder, tower, new Vector3(0f, 5.6f, -1.12f),
-                                              new Vector3(1.6f, 0.05f, 1.6f), new Color(0.7f, 1f, 0.6f), 2.5f, false, "Clock Face");
-                face.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                var hand = VisualFactory.Prim(PrimitiveType.Cube, tower, new Vector3(0f, 5.6f, -1.2f),
-                                              new Vector3(0.1f, 0.7f, 0.05f), Color.black, 0f, false, "Hand");
-                var handSpin = hand.AddComponent<Spin>();
-                handSpin.degreesPerSecond = new Vector3(0f, 0f, -30f);
+                var hold = new GameObject("Team Position").transform;
+                hold.SetParent(parent, false);
+                hold.SetPositionAndRotation(end, Quaternion.LookRotation(endDir));
+                VisualFactory.Prim(PrimitiveType.Cylinder, hold, new Vector3(0f, 0.12f, 0.6f), new Vector3(3.4f, 0.12f, 3.4f), wallColor, 0.25f, false, "Dais");
+                // The sealed stairs up: four gold steps rising away from the corridor.
+                for (int s = 0; s < 4; s++)
+                    VisualFactory.Prim(PrimitiveType.Cube, hold, new Vector3(0f, 0.25f + s * 0.45f, 2.6f + s * 0.55f),
+                                       new Vector3(2.6f, 0.5f + s * 0.9f, 0.6f), Color.Lerp(wallColor, Color.white, 0.1f * s), 0.1f);
+                // The seal: two crossed chains and a padlock over the stairs.
+                Color chain = new Color(0.16f, 0.15f, 0.17f);
+                var c1 = VisualFactory.Prim(PrimitiveType.Cube, hold, new Vector3(0f, 1.7f, 2.2f), new Vector3(3.2f, 0.16f, 0.16f), chain);
+                c1.transform.localRotation = Quaternion.Euler(0f, 0f, 30f);
+                var c2 = VisualFactory.Prim(PrimitiveType.Cube, hold, new Vector3(0f, 1.7f, 2.2f), new Vector3(3.2f, 0.16f, 0.16f), chain);
+                c2.transform.localRotation = Quaternion.Euler(0f, 0f, -30f);
+                VisualFactory.Prim(PrimitiveType.Cube, hold, new Vector3(0f, 1.7f, 2.05f), new Vector3(0.6f, 0.7f, 0.3f), new Color(0.55f, 0.45f, 0.2f), 0.4f, false, "Padlock");
+                // S.E.E.S. stands here: a red armband-coloured banner on a pole.
+                VisualFactory.Prim(PrimitiveType.Cylinder, hold, new Vector3(-1.3f, 1.4f, 0.6f), new Vector3(0.1f, 1.4f, 0.1f), new Color(0.2f, 0.2f, 0.22f));
+                VisualFactory.Prim(PrimitiveType.Cube, hold, new Vector3(-0.8f, 2.4f, 0.6f), new Vector3(0.95f, 0.6f, 0.05f), new Color(0.8f, 0.06f, 0.1f), 0.3f, false, "S.E.E.S. Banner");
             }
         }
     }

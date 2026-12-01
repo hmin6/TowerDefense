@@ -195,7 +195,6 @@ namespace MidnightHour
             {
                 case GameState.Briefing: DrawBriefing(gm); break;
                 case GameState.PartySelect: DrawPartySelect(gm); break;
-                case GameState.Dismiss: DrawDismiss(gm); break;
                 case GameState.Scan: DrawScan(gm); break;
                 case GameState.Victory: DrawEnd(gm, true); break;
                 case GameState.GameOver: DrawEnd(gm, false); break;
@@ -423,7 +422,6 @@ namespace MidnightHour
                     case GameState.Planning: phase = "DEPLOY - place towers, then face the Shadows"; break;
                     case GameState.Scan: phase = gm.ScanIsBreather ? "THE STAIRS - a short breather" : "ARRIVAL - Fuuka scans the floor"; break;
                     case GameState.PartySelect: phase = "PARTY - choose who climbs with Makoto"; break;
-                    case GameState.Dismiss: phase = "THE SEAL TIGHTENS - dismiss towers"; break;
                     case GameState.Victory: phase = "ALL SEALS BROKEN"; break;
                     case GameState.GameOver: phase = "OVERRUN"; break;
                     default: phase = ""; break;
@@ -773,79 +771,19 @@ namespace MidnightHour
                                          : $"Party: {count} / {need}   -   full. Click a member to take them out.";
             Text(new Rect(0f, infoY, W, 30f), status, sCenter, count == need ? Gold : White);
 
-            // Field limit for the coming floor (it only ever drops).
-            var leaving = first ? new List<string>() : gm.TowersLeavingField();
-            int limit = gm.FieldLimit, prev = gm.PreviousFieldLimit, after = gm.TowerCount - leaving.Count;
-            string limitText;
-            if (first) limitText = $"Field limit: {limit} towers on the field at once. It drops as you climb.";
-            else
-            {
-                limitText = limit < prev ? $"The seal tightens: the field limit drops from {prev} to {limit}." : $"The field limit stays at {limit}.";
-                if (after > limit) limitText += $"  You have {after} on the field, so you'll dismiss {after - limit} next.";
-            }
-            Text(new Rect(0f, infoY + 32f, W, 30f), limitText, sCenter, !first && after > limit ? new Color(1f, 0.55f, 0.55f) : Gold);
-
-            if (leaving.Count > 0)
-                Text(new Rect(0f, infoY + 60f, W, 30f), "Leaving the field: " + string.Join(", ", leaving),
-                     sCenter, new Color(1f, 0.55f, 0.55f));
+            // Field limit for the coming floor (it only ever drops). Every floor starts with an empty field.
+            int limit = gm.FieldLimit, prev = gm.PreviousFieldLimit;
+            string limitText = first
+                ? $"Field limit: {limit} towers on the field at once. It drops as you climb, and every floor is redeployed from scratch."
+                : (limit < prev ? $"The seal tightens: the field limit drops from {prev} to {limit}." : $"The field limit stays at {limit}.") +
+                  "  The new floor starts with an empty field.";
+            Text(new Rect(0f, infoY + 32f, W, 30f), limitText, sCenter, Gold);
 
             bool ok = gm.CanConfirmParty;
             Rect btn = new Rect((W - 440f) * 0.5f, infoY + 96f, 440f, 68f);
             if (Button(btn, first ? "ENTER TARTARUS   [Enter]" : "CONTINUE   [Enter]", Red, White, ok))
                 gm.ConfirmParty();
             Text(new Rect(0f, btn.yMax + 18f, W, 30f), "Press 1-8 or click a member to add or remove them.   Enter to confirm.", sCenter, Grey);
-        }
-
-        /// <summary>Over the new floor's field limit: pick which towers leave before the floor starts (STORY.md §2).</summary>
-        void DrawDismiss(GameManager gm)
-        {
-            Dim();
-            int limit = gm.FieldLimit, count = gm.TowerCount, keep = gm.TowersAfterDismiss;
-            Slanted(-3f, new Vector2(W * 0.5f, 150f), () =>
-            {
-                Fill(new Rect(-100f, 90f, W + 200f, 120f), Red);
-                Text(new Rect(0f, 98f, W, 70f), "THE SEAL TIGHTENS", sBanner, White);
-                Text(new Rect(0f, 166f, W, 34f),
-                     $"Only {limit} Personas can stay on the field here. Choose {Mathf.Max(0, count - limit)} to dismiss.", sCenter, White);
-            });
-
-            var towers = gm.FieldTowers;
-            const int cols = 4;
-            const float ch = 110f, gap = 18f, y0 = 270f;
-            float cw = Mathf.Min(380f, (W - 80f - (cols - 1) * gap) / cols);
-            int n = towers.Count;
-            int rows = Mathf.CeilToInt(n / (float)cols);
-            for (int i = 0; i < n; i++)
-            {
-                var t = towers[i];
-                if (t == null || t.Def == null) continue;
-                var d = t.Def;
-                int row = i / cols, col = i % cols;
-                int inRow = Mathf.Min(cols, n - row * cols);
-                float rx0 = (W - (inRow * cw + (inRow - 1) * gap)) * 0.5f;
-                Rect r = new Rect(rx0 + col * (cw + gap), y0 + row * (ch + gap), cw, ch);
-                bool marked = gm.IsMarkedForDismiss(t);
-                string who = d.user == PartyMember.Makoto ? "Makoto" : gm.MemberName(d.user);
-                string key = i < 8 ? $"[{i + 1}] " : "";
-                string body = $"{who}  ·  {ElementInfo.Label(d.element)}\n{DefInfo.RoleLabel(d.role)}";
-                if (Card(r, key + d.displayName, body, d.color, marked)) gm.ToggleDismiss(i);
-                if (marked)
-                {
-                    Rect badge = new Rect(r.xMax - 118f, r.yMax - 34f, 106f, 26f);
-                    Fill(badge, White);
-                    Text(badge, "DISMISS", sTiny, Red, false);
-                }
-            }
-
-            float infoY = y0 + rows * (ch + gap) + 6f;
-            bool ok = gm.CanConfirmDismiss;
-            string status = ok ? $"{keep} of {count} will stay (limit {limit}). Ready."
-                               : $"{keep} of {count} would stay. Mark {keep - limit} more to get down to {limit}.";
-            Text(new Rect(0f, infoY, W, 30f), status, sCenter, ok ? Gold : new Color(1f, 0.55f, 0.55f));
-
-            Rect btn = new Rect((W - 440f) * 0.5f, infoY + 44f, 440f, 68f);
-            if (Button(btn, "CONTINUE   [Enter]", Red, White, ok)) gm.ConfirmDismiss();
-            Text(new Rect(0f, btn.yMax + 18f, W, 30f), "Press 1-8 or click a tower to mark or unmark it.   Enter to confirm.", sCenter, Grey);
         }
 
         /// <summary>
@@ -904,7 +842,7 @@ namespace MidnightHour
             Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
             if (Button(btn, breather ? "TO THE PARTY   [Enter]" : "DEPLOY   [Enter]", Red, White)) gm.ContinueFromScan();
             Text(new Rect(0f, btn.yMax + 16f, W, 30f),
-                 breather ? "Next: swap party members if you want, then deploy on the new floor." : "Next: deploy your Personas around the team.",
+                 breather ? "Next: swap party members if you want, then deploy on the new floor (the field starts empty)." : "Next: deploy your Personas around the team.",
                  sCenter, Grey);
         }
 

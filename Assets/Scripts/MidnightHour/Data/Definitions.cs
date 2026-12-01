@@ -216,7 +216,7 @@ namespace MidnightHour
         public List<SpawnGroup> groups = new List<SpawnGroup>();
     }
 
-    /// <summary>One sealed floor of Tartarus (STORY.md §2-3): its waves, and optionally its own path.</summary>
+    /// <summary>One sealed floor of Tartarus (STORY.md §2-3): its waves and its own Tziah I layout (#25).</summary>
     [System.Serializable]
     public class FloorDef
     {
@@ -224,7 +224,8 @@ namespace MidnightHour
         public string title = "Floor";
         [Tooltip("The floor's waves, in order. The seal breaks when the last one is cleared.")]
         public List<WaveDef> waves = new List<WaveDef>();
-        [Tooltip("Optional: this floor's own path (2+ points, smoothed into a winding route).\n" +
+        [Tooltip("This floor's layout: its path from the spawn to the team's holdout (2+ points on the 40 x 26 m board,\n" +
+                 "smoothed into a winding corridor). The gold corridor walls, spawn arch and holdout are built around it.\n" +
                  "Empty = the board's default path (GameBootstrap > Map).")]
         public List<Vector3> pathPoints = new List<Vector3>();
     }
