@@ -26,6 +26,39 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #17 Balance pass (defaults only)
+**Time spent:** _(fill in)_
+**Goal:** sensible default numbers before the first full playtest. Claude can't press Play, so this was a paper model, not a playtest.
+
+### Done
+- A quick model of every floor: total Shadow HP, crossing time on its layout, towers allowed, rough kill time, and the SP flow floor by floor.
+
+  | Floor | Total HP | Slowest crossing | Towers | Kill time at ~16 DPS/tower |
+  |---|---|---|---|---|
+  | 1 | 700 | 23 s | 8 | 5 s |
+  | 2 | 775 | 21 s | 7 | 7 s |
+  | 3 | 3410 | 121 s | 6 | 36 s |
+  | 4 | 1000 | 43 s | 6 | 10 s |
+  | 5 | 4990 | 169 s | 5 | 62 s |
+  | 6 | ~6500 (with summons) | 143 s | 4 | ~101 s |
+
+- **What it found, and the changes:**
+  - Thoth at 2 SP/s to *every* pool filled everyone to max within one floor. He's now **0.5 SP/s**.
+  - Without Thoth, Makoto starved: he could field only 2 of the 4 Personas he's allowed on floors 2-3. Now: **Makoto starts with 150 SP** (was 120), **Makoto's Personas cost 20-35** (about 26 on average, was about 31), the **breather top-up is +40** (was 30), and **weakness hits give +4** (was 3). The model then has Makoto fielding 3/4 on floor 2 and a full set afterwards, with members steady at about 60-75 SP.
+  - The Jailer summons every **18 s** (was 15), so floor 6 stays hard but not a wall with 4 towers and its chains.
+- Tower rate / projectile speed / height are unchanged, so requirement B still holds. `ContentVersion` 12 also resets the SP fields on GameBootstrap.
+
+### Problems & fixes
+- The model is crude (an average tower DPS, and a guess of 20 weakness hits per floor). The real numbers need the playtest.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] **Playtest the whole climb** (the checklist from the batch), beat each floor with two different parties, then copy the tuned Inspector values back into `DefaultContent`
+
+---
+
 ## 2026-11-30: #15 The Opulent Hand
 **Time spent:** _(fill in)_
 **Goal:** the optional treasure Shadow: rare, fast, runs for the exit, and gives everyone SP if you catch it.

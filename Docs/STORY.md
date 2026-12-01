@@ -280,3 +280,4 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #26 | Tutorial prompts show once per session (not after Retry floor, and not again after a Retreat); the two important ones run the game at 0.2x for 1.6 s instead of pausing. | Tutorial |
 | #26 | Retreat goes straight to the party screen without replaying the intro. | GameManager.BeginGame |
 | #15 | The Opulent Hand runs the normal path; reaching the end means it escaped (not an overrun). 35% chance per floor, appears 6-20 s into the battle while waves are still running, +40 SP to every party member and Makoto. | GameManager Opulent Hand |
+| #17 | Balance defaults from a paper model (no playtest): Makoto starts with 150 SP, his Personas cost 20-35, breather +40, +4 SP per weakness hit, Thoth 0.5 SP/s, the Jailer summons every 18 s. These replace the #10 placeholder numbers. | DefaultContent, GameBootstrap |
