@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MidnightHour
 {
-    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect, Dismiss }
+    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect }
 
     /// <summary>Persona-style "Social Links". Nothing ranks them up any more; #14 replaces them with bonds.</summary>
     public enum SocialLink { Magician, Empress, Chariot, Fool }
@@ -14,7 +14,7 @@ namespace MidnightHour
     ///   Briefing -> PartySelect (Makoto + 3) -> Scan (arrive: the stairs seal, Fuuka scans floor 1)
     ///     -> Planning (deploy) -> Battle (the floor's waves) -> SEAL BROKEN
     ///     -> Scan (the stairs breather: Fuuka previews the next floor) -> PartySelect (swap members)
-    ///     -> Dismiss (only if over the new, lower field limit) -> Planning (next floor) -> ...
+    ///     -> Planning (next floor, on its own layout, with an empty field) -> ...
     ///   Clearing floor 6 is a victory.
     ///
     /// The game ends the moment any Shadow reaches the team's position (S.E.E.S. is overrun).
@@ -103,7 +103,7 @@ namespace MidnightHour
         {
             get
             {
-                return State == GameState.Briefing || State == GameState.PartySelect || State == GameState.Dismiss ||
+                return State == GameState.Briefing || State == GameState.PartySelect ||
                        State == GameState.Scan || State == GameState.Victory || State == GameState.GameOver;
             }
         }
@@ -134,8 +134,6 @@ namespace MidnightHour
         readonly int[] ranks = new int[4];
         // The members chosen to go with Makoto. Cleared on restart: starting over means choosing again.
         readonly List<PartyMember> party = new List<PartyMember>();
-        // Towers marked on the dismiss screen; they leave the field when it's confirmed.
-        readonly HashSet<Tower> dismissMarks = new HashSet<Tower>();
         WaveSpawner spawner;
         System.Action<List<Vector3>> applyLayout;
         AudioSource sfx;
@@ -208,7 +206,6 @@ namespace MidnightHour
                 else if (State == GameState.Planning) StartBattle();
                 else if (State == GameState.Scan) ContinueFromScan();
                 else if (State == GameState.PartySelect) ConfirmParty();
-                else if (State == GameState.Dismiss) ConfirmDismiss();
                 else if (State == GameState.GameOver) RetryFloor();
             }
 
@@ -217,13 +214,6 @@ namespace MidnightHour
             {
                 for (int i = 0; i < PartyKeys.Length; i++)
                     if (InputCompat.Down(PartyKeys[i])) TogglePartyMember(i);
-            }
-
-            // Keys 1-8 mark towers on the dismiss screen (the field never holds more than 8).
-            if (State == GameState.Dismiss && Time.frameCount != StateChangedFrame)
-            {
-                for (int i = 0; i < PartyKeys.Length; i++)
-                    if (InputCompat.Down(PartyKeys[i])) ToggleDismiss(i);
             }
 
             if (InputCompat.Down(GameKey.Pause) && CanPlaceNow) TogglePause();
@@ -310,10 +300,14 @@ namespace MidnightHour
             FloorCleared();
         }
 
-        /// <summary>Every wave on the floor is cleared: its seal breaks and the stairs up open.</summary>
+        /// <summary>
+        /// Every wave on the floor is cleared: its seal breaks and the stairs up open. Towers don't carry over
+        /// (each floor has its own layout), so the field is cleared and the next floor starts empty.
+        /// </summary>
         void FloorCleared()
         {
             if (spawner != null) spawner.Stop();
+            ClearField();
             FloorIndex++;
             WaveInFloor = 0;
             WaveGapTimer = 0f;
@@ -338,16 +332,9 @@ namespace MidnightHour
             else EnterFloor();
         }
 
-        /// <summary>Starts preparing the floor, unless the field is over its (lower) limit: then the dismiss screen comes first.</summary>
+        /// <summary>Starts the floor's deploy phase. The field is empty: every floor is redeployed from scratch.</summary>
         void EnterFloor()
         {
-            if (TowerCount > FieldLimit)
-            {
-                dismissMarks.Clear();
-                SetState(GameState.Dismiss);
-                Banner("THE SEAL TIGHTENS", DangerRed);
-                return;
-            }
             SetState(GameState.Planning);
             floorStartSP = SP;
             floorStartKills = Kills;
@@ -383,10 +370,15 @@ namespace MidnightHour
         {
             if (spawner != null) spawner.Stop();
             foreach (var e in new List<Enemy>(Enemy.All)) if (e != null) { e.gameObject.SetActive(false); Destroy(e.gameObject); }
+            ClearField();
+        }
+
+        /// <summary>Removes every placed tower and projectile in flight (the field starts empty on every floor).</summary>
+        void ClearField()
+        {
             foreach (var t in new List<Tower>(Tower.All)) if (t != null) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
             foreach (var p in new List<Projectile>(Projectile.All)) if (p != null) { p.gameObject.SetActive(false); Destroy(p.gameObject); }
             if (TowerPlacer.Instance != null) TowerPlacer.Instance.Cancel();
-            dismissMarks.Clear();
         }
 
         /// <summary>
@@ -428,7 +420,6 @@ namespace MidnightHour
             ApplyFloorLayout();
             // Like entering Tartarus: pick who goes in. Starting over means choosing the party again.
             party.Clear();
-            dismissMarks.Clear();
             Towers = new List<TowerDef>();
             MemberTowerCount = 0;
             SetState(GameState.PartySelect);
@@ -494,22 +485,6 @@ namespace MidnightHour
             return true;
         }
 
-        /// <summary>Makoto's Personas always stay; a member's tower stays only while they're in the party.</summary>
-        bool CanStayOnField(TowerDef def)
-        {
-            return def.user == PartyMember.Makoto || party.Contains(def.user);
-        }
-
-        /// <summary>Placed towers that confirming the current party would remove, as "Io (Yukari)".</summary>
-        public List<string> TowersLeavingField()
-        {
-            var names = new List<string>();
-            foreach (var t in Tower.All)
-                if (t != null && t.Def != null && !CanStayOnField(t.Def))
-                    names.Add($"{t.Def.displayName} ({MemberName(t.Def.user)})");
-            return names;
-        }
-
         public string MemberName(PartyMember id)
         {
             if (id == PartyMember.Makoto) return "Makoto";
@@ -517,7 +492,7 @@ namespace MidnightHour
             return id.ToString();
         }
 
-        /// <summary>Locks in the party: rebuilds the tower bar and withdraws swapped-out members' towers.</summary>
+        /// <summary>Locks in the party and rebuilds the tower bar. The field is always empty here (start of the climb or a breather).</summary>
         public void ConfirmParty()
         {
             if (!CanConfirmParty) return;
@@ -528,9 +503,6 @@ namespace MidnightHour
             MemberTowerCount = placeable.Count;
             placeable.AddRange(MakotoPersonas);
             Towers = placeable;
-
-            foreach (var t in new List<Tower>(Tower.All))
-                if (t != null && t.Def != null && !CanStayOnField(t.Def)) RemoveTower(t);
             if (TowerPlacer.Instance != null) TowerPlacer.Instance.Cancel();
 
             if (IsFirstPartySelect)
@@ -577,33 +549,8 @@ namespace MidnightHour
         {
             if (t == null) return;
             Flash.Spawn(t.transform.position + Vector3.up, Color.white, 1.2f, 0.3f);
-            dismissMarks.Remove(t);
             t.gameObject.SetActive(false); // leaves Tower.All immediately, so counts are right this frame
             Destroy(t.gameObject);
-        }
-
-        // ---- dismiss screen
-
-        public IReadOnlyList<Tower> FieldTowers { get { return Tower.All; } }
-        public bool IsMarkedForDismiss(Tower t) { return dismissMarks.Contains(t); }
-        public int MarkedCount { get { return dismissMarks.Count; } }
-        public int TowersAfterDismiss { get { return TowerCount - dismissMarks.Count; } }
-        public bool CanConfirmDismiss { get { return State == GameState.Dismiss && TowersAfterDismiss <= FieldLimit; } }
-
-        /// <summary>Marks or unmarks a placed tower (index into FieldTowers) on the dismiss screen.</summary>
-        public void ToggleDismiss(int index)
-        {
-            if (State != GameState.Dismiss || index < 0 || index >= Tower.All.Count) return;
-            var t = Tower.All[index];
-            if (!dismissMarks.Remove(t)) dismissMarks.Add(t);
-        }
-
-        public void ConfirmDismiss()
-        {
-            if (!CanConfirmDismiss) return;
-            foreach (var t in new List<Tower>(dismissMarks)) RemoveTower(t);
-            dismissMarks.Clear();
-            EnterFloor();
         }
 
         // ------------------------------------------------------------ Towers
