@@ -240,6 +240,7 @@ namespace MidnightHour
             {
                 case GameState.Briefing: DrawBriefing(gm); break;
                 case GameState.PartySelect: DrawPartySelect(gm); break;
+                case GameState.Bond: DrawBond(gm); break;
                 case GameState.Scan: DrawScan(gm); break;
                 case GameState.Victory: DrawEnd(gm, true); break;
                 case GameState.GameOver: DrawEnd(gm, false); break;
@@ -498,6 +499,7 @@ namespace MidnightHour
                     case GameState.Planning: phase = "DEPLOY - place towers, then face the Shadows"; break;
                     case GameState.Scan: phase = gm.ScanIsBreather ? "THE STAIRS - a short breather" : "ARRIVAL - Fuuka scans the floor"; break;
                     case GameState.PartySelect: phase = "PARTY - choose who climbs with Makoto"; break;
+                    case GameState.Bond: phase = "THE STAIRS - a moment with a friend"; break;
                     case GameState.Victory: phase = "ALL SEALS BROKEN"; break;
                     case GameState.GameOver: phase = "OVERRUN"; break;
                     default: phase = ""; break;
@@ -806,8 +808,9 @@ namespace MidnightHour
             Fill(new Rect(r.x, r.y, 8, r.height), d.color);
             string who = d.user == PartyMember.Makoto ? "Makoto (Wild Card)" : gm.MemberName(d.user);
             Text(new Rect(r.x + 20, r.y + 8, w - 30, 30), d.displayName, sHeader, White);
+            int bond = gm.BondRank(d.arcana);
             Text(new Rect(r.x + 20, r.y + 40, w - 30, 22),
-                 $"{who}  ·  {DefInfo.ArcanaLabel(d.arcana)}  ·  {DefInfo.RoleLabel(d.role)}  ·  {ElementInfo.Label(d.element)}", sMini, Gold);
+                 $"{who}  ·  {DefInfo.ArcanaLabel(d.arcana)}{(bond > 0 ? $" (bond {bond})" : "")}  ·  {DefInfo.RoleLabel(d.role)}  ·  {ElementInfo.Label(d.element)}", sMini, Gold);
             Text(new Rect(r.x + 20, r.y + 64, w - 30, h - 68), stats, sSmall, new Color(0.88f, 0.88f, 0.9f));
         }
 
@@ -1018,6 +1021,65 @@ namespace MidnightHour
         }
 
         /// <summary>
+        /// The stairs breather (STORY.md §2): talk with one party member or Fuuka. Their Arcana's bond rises,
+        /// boosting their Persona and Makoto's Personas of the same Arcana. Then a short line plays.
+        /// </summary>
+        void DrawBond(GameManager gm)
+        {
+            Dim();
+            var options = gm.BondOptions();
+            int pick = gm.BondPick;
+            Slanted(-3f, new Vector2(W * 0.5f, 150f), () =>
+            {
+                Fill(new Rect(-100f, 90f, W + 200f, 120f), Red);
+                Text(new Rect(0f, 98f, W, 70f), "A MOMENT ON THE STAIRS", sBanner, White);
+                Text(new Rect(0f, 166f, W, 34f),
+                     "Talk with someone. Their bond strengthens their Persona, and Makoto's Personas of the same Arcana.", sCenter, White);
+            });
+
+            Text(new Rect(0f, 222f, W, 28f), $"{BondLines.FoolGrows}  (Fool bond: rank {gm.BondRank(Arcana.Fool)})", sCenter, Gold);
+
+            int n = options.Count;
+            const float ch = 200f, gap = 18f, y0 = 268f;
+            float cw = Mathf.Min(380f, (W - 80f - (n - 1) * gap) / Mathf.Max(1, n));
+            float x0 = (W - (n * cw + (n - 1) * gap)) * 0.5f;
+            for (int i = 0; i < n; i++)
+            {
+                var o = options[i];
+                Rect r = new Rect(x0 + i * (cw + gap), y0, cw, ch);
+                var boosted = gm.BoostedBy(o.arcana);
+                var names = new List<string>();
+                foreach (var d in boosted) names.Add(d.displayName);
+                int rank = gm.BondRank(o.arcana);
+                string body = $"{DefInfo.ArcanaLabel(o.arcana)}  ·  bond rank {rank}/{gm.maxBondRank}\n" +
+                              $"Boosts: {string.Join(", ", names)}\n" +
+                              $"+{gm.bondDamageBonus * 100f:0}% damage, +{gm.bondFireRateBonus * 100f:0}% fire rate per rank" +
+                              (o.member == PartyMember.None ? "\n(Fuuka is the navigator, never a tower)" : "");
+                Color accent = o.member == PartyMember.None ? FuukaTeal : (gm.Member(o.member) != null ? gm.Member(o.member).persona.color : Gold);
+                bool chosen = pick == i;
+                if (Card(r, $"[{i + 1}] {o.name.ToUpperInvariant()}", body, accent, chosen, pick < 0) && pick < 0) gm.ChooseBond(i);
+            }
+
+            float y = y0 + ch + 30f;
+            if (pick >= 0 && pick < n)
+            {
+                var o = options[pick];
+                string line = o.member == PartyMember.None ? BondLines.Fuuka : BondLines.For(o.member);
+                float w = Mathf.Min(1100f, W - 80f);
+                Rect box = new Rect((W - w) * 0.5f, y, w, 110f);
+                Fill(box, Panel);
+                Fill(new Rect(box.x, box.y, 8, box.height), Gold);
+                Text(new Rect(box.x + 24, box.y + 12, w - 40, 60), line, sBody, White);
+                Text(new Rect(box.x + 24, box.y + 74, w - 40, 26),
+                     $"{DefInfo.ArcanaLabel(o.arcana)} bond is now rank {gm.BondRank(o.arcana)}.", sSmall, Gold);
+                Rect btn = new Rect((W - 440f) * 0.5f, box.yMax + 24f, 440f, 68f);
+                if (Button(btn, "TO THE PARTY   [Enter]", Red, White)) gm.ContinueFromBond();
+            }
+            else
+                Text(new Rect(0f, y, W, 30f), "Press 1-4 or click someone to talk with them.", sCenter, Grey);
+        }
+
+        /// <summary>
         /// Fuuka's scan of a floor, generated from its waves: every Shadow type, how many come, and their
         /// weaknesses and resistances. Shown on arrival at floor 1, and at every stairs breather for the floor ahead.
         /// </summary>
@@ -1079,9 +1141,9 @@ namespace MidnightHour
             }
 
             Rect btn = new Rect((W - 460f) * 0.5f, panel.yMax + 28f, 460f, 68f);
-            if (Button(btn, breather ? "TO THE PARTY   [Enter]" : "DEPLOY   [Enter]", Red, White)) gm.ContinueFromScan();
+            if (Button(btn, breather ? "CONTINUE   [Enter]" : "DEPLOY   [Enter]", Red, White)) gm.ContinueFromScan();
             Text(new Rect(0f, btn.yMax + 16f, W, 30f),
-                 breather ? "Next: swap party members if you want, then deploy on the new floor (the field starts empty)." : "Next: deploy your Personas around the team.",
+                 breather ? "Next: a moment with a friend, then swap party members if you want, then deploy on the new floor (the field starts empty)." : "Next: deploy your Personas around the team.",
                  sCenter, Grey);
         }
 

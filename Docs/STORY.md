@@ -275,3 +275,5 @@ From 2026-11-30 the remaining issues are built in one batch on the `dev` branch.
 | #12 | Every 8 s it chains the unchained tower with the highest damage x fire rate for 4 s; every 15 s it summons 2 Magical Magus at its own spot on the path. | BossAbilities |
 | #13 | Tartarus floor numbers: 116F, 119F, 122F (Arcane Turrets), 128F, 135F (Sleeping Table), 138F (the Jailer, just below the 139F barrier). | DefaultContent.TartarusFloors |
 | #13 | Fuuka's lines are original writing; her box sits in a strip above the party row, and the start button moved to the right of that strip. | FuukaLines, HUD.DrawFuuka |
+| #14 | Bonds: +10% damage and +5% fire rate per rank; talking to the same member again stacks, up to rank 5. Orpheus (Fool) gets +1 rank per floor cleared. | GameManager bonds |
+| #14 | The breather talk happens before the party swap, so it's with someone who just fought on that floor. | GameState.Bond |

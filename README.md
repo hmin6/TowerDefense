@@ -91,6 +91,7 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 
   Stun and freeze hold a Shadow in place, so towers lead it at zero velocity. The final boss shrugs them off, and the Sleeping Table blocks every ailment.
 - **The Jailer (original boss, STORY.md §4):** a hulking Shadow wrapped in chains and padlocks. Every 8 s it **chains the hardest-hitting tower**, which can't turn, fire or use its aura for 4 s (chains and a padlock appear on it). Every 15 s it **summons** two Magical Magus at its own feet. It can't be knocked down, it has a big health bar at the top, and the chains shatter when it falls. Floor bosses (the Arcane Turrets and the Sleeping Table) get big bars too, with their weakness pips, but they can still be knocked down.
+- **Bonds on the stairs (Persona 3's Social Links):** at each breather you talk with one party member, or Fuuka, and a short line plays. That raises the bond of their Arcana (up to rank 5). Each rank gives +10% damage and +5% fire rate to their Persona **and to Makoto's Personas of the same Arcana** (Yukari → Io + Pixie, Shinjiro → Castor + Thoth + Shiisaa, Fuuka → Sarasvati, and so on). Orpheus (Fool) grows by itself every time a floor is cleared, because the Fool bond is S.E.E.S. as a whole. Bonds never add tower slots.
 - **Field limit (the Jailer's seal):** the number of towers allowed drops floor by floor (8 → 4), so later floors force hard choices about which Personas to keep.
 - **Six sealed floors of Tartarus, each with its own Tziah I layout:** gold, palace-like corridors (gilded railings and pillars along every corridor, a colonnade around the hall, a dark arch where the Shadows enter, and the team's holdout in front of the chained, sealed stairs). Towers don't carry over, so every floor is redeployed from scratch. Each floor holds several waves, and its seal breaks only when every wave is cleared. **Fuuka's scan**, generated from the floor's data, lists every Shadow coming with its weaknesses and resistances, on arrival and again at each **stairs breather** before the next floor. Floor 6 is the boss floor.
 - **Fuuka, the navigator:** her line box sits in a strip above the party row, so it never covers the board. She speaks on each floor's arrival (its own line), calls out the scanned weaknesses, warns when a floor boss comes (naming its weaknesses) and when S.E.E.S. is out of SP, and reacts to the seal breaking, the Jailer, defeat, a retry and victory. Floors show their Tartarus number (116F to 138F).
@@ -113,7 +114,8 @@ Both the new **Input System** and the old **Input Manager** work, so the *Active
 | **Q / E / T** or click a skill | Use party member 1 / 2 / 3's skill, then click the target (battle only; right-click / Esc cancels) |
 | **G** or click Persona Swap | Makoto's Persona Swap: click one of his placed Personas, then the card of the one to bring in |
 | **1–8** or click (party screen) | Add or remove a member |
-| **Enter** | Start / continue (scan, party) / face the Shadows / after losing: **Retry floor** |
+| **1–4** or click (stairs breather) | Talk with a party member (1-3) or Fuuka (4) |
+| **Enter** | Start / continue (scan, bond, party) / face the Shadows / after losing: **Retry floor** |
 | **Space** | Pause |
 | **F** | Cycle game speed |
 | **P** | Toggle aim mode: linear lead ↔ path-aware |

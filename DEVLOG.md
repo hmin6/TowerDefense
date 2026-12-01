@@ -26,6 +26,29 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #14 Bonds between floors
+**Time spent:** _(fill in)_
+**Goal:** replace the starter kit's Social Links with bonds at the stairs breather.
+
+### Done
+- **A new breather step** (`GameState.Bond`) between Fuuka's preview and the party screen. You pick one of the current party (1-3) or Fuuka (4), and a short line plays (the new `Data/BondLines.cs`, original writing).
+- **Bond ranks per Arcana** (`GameManager.BondRank`). Each talk adds a rank, up to 5. Each rank gives +10% damage and +5% fire rate (`bondDamageBonus`, `bondFireRateBonus`, `maxBondRank` in the Inspector).
+- **Arcana matching:** the boost goes to every Persona of that Arcana, matched by `TowerDef.arcana`. Shinjiro (Hierophant) boosts Castor, Thoth and Shiisaa. Fuuka (Priestess) boosts Sarasvati and never becomes a tower. Orpheus (Fool) gains a rank every time a floor is cleared.
+- The bond screen lists each option's Arcana, rank and boosted Personas. The tower tooltip shows "(bond N)".
+- **Removed:** the `SocialLink` enum, the ranks array, `Rank`, `LinkFor`, `RankFor` and the `rankDamageBonus` / `rankFireRateBonus` fields. The sidebar already went in #22. Nothing raises the field limit.
+- README: a bonds A+ bullet and the breather controls.
+
+### Problems & fixes
+- None.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #26 the story intro and the Floor 1 tutorial
+
+---
+
 ## 2026-11-30: #13 Fuuka's lines, story text and the Tziah gold look
 **Time spent:** _(fill in)_
 **Goal:** tell the STORY.md story through Fuuka, and finish the gold Tziah art direction.
