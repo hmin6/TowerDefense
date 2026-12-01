@@ -42,12 +42,12 @@ namespace MidnightHour
         public List<int> fieldLimits = new List<int> { 8, 7, 6, 6, 5, 4 };
 
         [Header("SP (STORY.md §2): each member has their own; Makoto's Personas share his")]
-        public int makotoStartSP = 120;
+        public int makotoStartSP = 150;
         public int makotoMaxSP = 200;
         [Tooltip("SP the attacking tower's owner gets for each weakness hit.")]
-        public float spPerWeakness = 3f;
+        public float spPerWeakness = 4f;
         [Tooltip("SP every party member and Makoto get at each stairs breather.")]
-        public int breatherTopUp = 30;
+        public int breatherTopUp = 40;
         [Tooltip("Fraction of the placement cost refunded when a tower is dismissed with X.")]
         [Range(0f, 1f)] public float dismissRefund = 0.5f;
         [Tooltip("Makoto's one skill.")]

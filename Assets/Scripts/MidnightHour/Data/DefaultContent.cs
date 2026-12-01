@@ -57,7 +57,7 @@ namespace MidnightHour
                            PrimitiveType.Capsule, new Vector3(1.5f, 1.7f, 1.5f), new Color(0.09f, 0.08f, 0.07f), rank: ShadowRank.Boss);
             jailer.chainEvery = 8f;
             jailer.chainDuration = 4f;
-            jailer.summonEvery = 15f;
+            jailer.summonEvery = 18f;
             jailer.summonEnemyIndex = Magus;
             jailer.summonCount = 2;
             return new List<EnemyDef>
@@ -121,7 +121,9 @@ namespace MidnightHour
         }
 
         // SP numbers (STORY.md §2): all PLACEHOLDERS to tune in playtesting (#17).
-        public const int MemberStartSP = 70, MemberMaxSP = 100, MakotoStartSP = 120, MakotoMaxSP = 200;
+        // Balance pass defaults (#17, from a paper model, not yet playtested): Makoto pays for up to 5 Personas on
+        // floor 1 and for (field limit - 3) on later floors, so his pool and his Personas' costs carry the economy.
+        public const int MemberStartSP = 70, MemberMaxSP = 100, MakotoStartSP = 150, MakotoMaxSP = 200;
 
         /// <summary>Placement cost of each Persona (its owner's SP). Placeholders to tune (#17).</summary>
         static readonly Dictionary<string, int> PlacementCosts = new Dictionary<string, int>
@@ -129,9 +131,9 @@ namespace MidnightHour
             // members
             { "Io", 30 }, { "Hermes", 40 }, { "Polydeuces", 30 }, { "Penthesilea", 35 },
             { "Palladion", 45 }, { "Nemesis", 35 }, { "Cerberus", 30 }, { "Castor", 45 },
-            // Makoto
-            { "Orpheus", 20 }, { "Jack Frost", 30 }, { "Sarasvati", 35 }, { "Oberon", 30 }, { "Thoth", 40 }, { "Shiisaa", 25 },
-            { "Thor", 35 }, { "Melchizedek", 35 }, { "Lakshmi", 30 }, { "Pixie", 25 }, { "Valkyrie", 30 },
+            // Makoto (about 26 on average, #17)
+            { "Orpheus", 20 }, { "Jack Frost", 25 }, { "Sarasvati", 30 }, { "Oberon", 25 }, { "Thoth", 35 }, { "Shiisaa", 20 },
+            { "Thor", 30 }, { "Melchizedek", 30 }, { "Lakshmi", 25 }, { "Pixie", 20 }, { "Valkyrie", 25 },
         };
 
         static TowerDef Cost(TowerDef t)
@@ -236,7 +238,7 @@ namespace MidnightHour
                 With(P("Thoth", Mk, Arcana.Hierophant, Element.Fire, TowerRole.SpBattery, Movie,
                   "SP battery. While he's on the field in battle, he regenerates SP for every party member.",
                   0.7f, 13f, 8f, 7.5f, 3.6f, 0.3f, new Color(0.45f, 0.6f, 1f)),
-                  (t, r) => { r.spPerSecond = 2f; }),
+                  (t, r) => { r.spPerSecond = 0.5f; }), // to EVERY pool, so 2/s filled everyone within one floor (#17)
                 With(P("Shiisaa", Mk, Arcana.Hierophant, Element.Strike, TowerRole.LastLine, Movie,
                   "Last line of defense. Short range, but very heavy damage to any Shadow close to the team. Place her near the holdout.",
                   2.2f, 22f, 30f, 4.5f, 1.1f, 0.35f, new Color(0.95f, 0.55f, 0.25f)),

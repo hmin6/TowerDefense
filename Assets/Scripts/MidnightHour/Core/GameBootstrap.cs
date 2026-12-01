@@ -46,9 +46,9 @@ namespace MidnightHour
         public int makotoStartSP = DefaultContent.MakotoStartSP;
         public int makotoMaxSP = DefaultContent.MakotoMaxSP;
         [Tooltip("SP the attacking tower's owner gets for each weakness hit.")]
-        public float spPerWeakness = 3f;
+        public float spPerWeakness = 4f;
         [Tooltip("SP every party member and Makoto get at each stairs breather (STORY.md default).")]
-        public int breatherTopUp = 30;
+        public int breatherTopUp = 40;
         [Tooltip("Fraction of the placement cost refunded when you dismiss a tower with X (STORY.md default: 0.5).")]
         [Range(0f, 1f)] public float dismissRefund = 0.5f;
         [Tooltip("Makoto's one skill: Persona Swap. Its SP cost is the incoming Persona's placement cost.")]
@@ -107,7 +107,8 @@ namespace MidnightHour
         //   v9 (#12): the Jailer replaces the Reaper as floor 6's boss.
         //   v10 (#13): Tartarus floor numbers and Fuuka's arrival lines; the gold-black sky.
         //   v11 (#15): the Opulent Hand (appended to the Enemies list).
-        const int ContentVersion = 11;
+        //   v12 (#17): balance defaults (SP economy, Makoto's costs, Thoth, the Jailer's summons).
+        const int ContentVersion = 12;
         [SerializeField, HideInInspector] int contentVersion = 0;
 
         /// <summary>
@@ -124,6 +125,13 @@ namespace MidnightHour
                 pathColor = new Color(0.8f, 0.62f, 0.22f);
             }
             if (contentVersion < 10) skyColor = new Color(0.09f, 0.065f, 0.025f);
+            if (contentVersion < 12)
+            {
+                makotoStartSP = DefaultContent.MakotoStartSP;
+                makotoMaxSP = DefaultContent.MakotoMaxSP;
+                spPerWeakness = 4f;
+                breatherTopUp = 40;
+            }
             ResetContent();
             personaSwap = DefaultContent.PersonaSwap();
             contentVersion = ContentVersion;
