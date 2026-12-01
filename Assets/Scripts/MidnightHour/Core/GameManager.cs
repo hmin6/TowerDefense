@@ -378,6 +378,7 @@ namespace MidnightHour
         {
             foreach (var t in new List<Tower>(Tower.All)) if (t != null) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
             foreach (var p in new List<Projectile>(Projectile.All)) if (p != null) { p.gameObject.SetActive(false); Destroy(p.gameObject); }
+            FrostMine.ClearAll();
             if (TowerPlacer.Instance != null) TowerPlacer.Instance.Cancel();
         }
 

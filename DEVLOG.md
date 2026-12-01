@@ -26,6 +26,30 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #8 Makoto's traps and area
+**Time spent:** _(fill in)_
+**Goal:** Jack Frost, Melchizedek and Shiisaa control space instead of picking single targets.
+
+### Done
+- **Jack Frost (trapper):**
+  - He lobs mines with the ballistic solver, so each one lands where the target will be. When nothing's in range during a battle, he lobs one onto a random stretch of path within his range instead.
+  - The new `Towers/FrostMine.cs` checks a physics overlap sphere every physics step. The first ground Shadow to touch it sets off a burst: damage and a chill (slow) through `RoleEffects.Hit` to every ground Shadow within 2 m. Flyers pass over.
+  - He can have up to 4 mines; at the cap he holds his fire. Mines melt after 20 s and are cleared with the field.
+- **Melchizedek (pulse):** no projectile and no aim. His head turns slowly, and every 2.5 s (while a Shadow is in range) he hits every Shadow within 6 m. `Flash` gained a flat mode for the ground wave. His tooltip says "No projectile (pulse)", and the README leaves him out of the projectile-speed comparison.
+- **Shiisaa (last line):** `RoleEffects.CanTarget` makes her ignore Shadows with more than 14 m of path left. Her damage went up to 30.
+- `ContentVersion` 5. README: the requirement-B row and the roles bullet.
+
+### Problems & fixes
+- A tower that loses its target used to stop completely. Jack Frost needed an idle behaviour, or a trapper would only ever plant mines under Shadows that were already there.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #9 support (Sarasvati, Thoth, Lakshmi)
+
+---
+
 ## 2026-11-30: #7 Makoto's attackers
 **Time spent:** _(fill in)_
 **Goal:** Orpheus, Oberon, Pixie, Valkyrie and Thor each pick or hit targets in their own way.

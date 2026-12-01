@@ -68,13 +68,29 @@ namespace MidnightHour
             cooldown = Mathf.Max(0f, cooldown - dt);
             retargetTimer -= dt;
 
-            if (retargetTimer <= 0f || Target == null || !RoleEffects.CanAffect(Def, Target) || !InRange(Target))
+            // Melchizedek has no projectile and no aim: he pulses around himself.
+            if (Def.role == TowerRole.Pulse)
+            {
+                UpdatePulse(dt);
+                return;
+            }
+
+            if (retargetTimer <= 0f || Target == null || !RoleEffects.CanTarget(Def, Target) || !InRange(Target))
             {
                 Target = FindTarget();
                 retargetTimer = 0.15f;
             }
 
             if (Target == null)
+            {
+                aimLine.enabled = false;
+                // Jack Frost keeps trapping his stretch of corridor even when nothing is in range yet.
+                if (Def.role == TowerRole.Trapper && gm.State == GameState.Battle) PlantIdleMine(gm);
+                return;
+            }
+
+            // Jack Frost: at his mine cap, he holds his fire until a mine bursts or melts.
+            if (Def.role == TowerRole.Trapper && FrostMine.CountFor(this) >= Def.roleStats.mineCap)
             {
                 aimLine.enabled = false;
                 return;
@@ -130,6 +146,63 @@ namespace MidnightHour
             }
         }
 
+        // ---- Pulse (Melchizedek)
+
+        void UpdatePulse(float dt)
+        {
+            if (aimLine != null) aimLine.enabled = false;
+            head.Rotate(0f, 60f * dt, 0f, Space.World); // he hovers and turns instead of aiming
+            if (cooldown > 0f) return;
+            bool any = false;
+            foreach (var e in Enemy.All)
+                if (RoleEffects.CanAffect(Def, e) && InRange(e)) { any = true; break; }
+            if (!any) return;
+
+            cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
+            float damage = EffectiveDamage;
+            Vector3 c = transform.position;
+            foreach (var e in new List<Enemy>(Enemy.All))
+            {
+                if (!RoleEffects.CanAffect(Def, e) || !InRange(e)) continue;
+                Vector3 dir = e.AimPoint - c;
+                dir.y = 0f;
+                RoleEffects.Hit(Def, this, e, damage, dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.up);
+            }
+            Flash.Spawn(c + Vector3.up * 0.3f, Def.color, Def.range, 0.45f, flat: true);
+            Flash.Spawn(head.position, Def.color, 1.2f, 0.3f);
+            GameManager.Instance.PlaySfx(Def.fireSound, 0.35f);
+        }
+
+        // ---- Trapper (Jack Frost)
+
+        List<Vector3> trapSpots;
+
+        /// <summary>No Shadow in range: lob a mine onto a random stretch of path within range (up to the cap).</summary>
+        void PlantIdleMine(GameManager gm)
+        {
+            if (cooldown > 0f || FrostMine.CountFor(this) >= Def.roleStats.mineCap) return;
+            if (trapSpots == null)
+            {
+                trapSpots = new List<Vector3>();
+                var path = EnemyPath.Instance;
+                if (path != null)
+                    for (float d = 0f; d <= path.TotalLength; d += 1f)
+                    {
+                        Vector3 p = path.Evaluate(d, out _);
+                        Vector3 off = p - transform.position;
+                        off.y = 0f;
+                        if (off.magnitude <= Def.range - 0.5f) trapSpots.Add(p);
+                    }
+            }
+            if (trapSpots.Count == 0) return;
+            Vector3 spot = trapSpots[Random.Range(0, trapSpots.Count)];
+            Vector3 launch = Aiming.BallisticLaunch(muzzle.position, Def.projectileSpeed, Physics.gravity, t => spot, out _, out _);
+            if (launch.sqrMagnitude > 1e-4f)
+                head.rotation = Quaternion.LookRotation(launch);
+            Projectile.Spawn(this, muzzle.position, launch, EffectiveDamage);
+            cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
+        }
+
         static readonly List<Enemy> candidates = new List<Enemy>();
 
         /// <summary>Every Shadow this tower can hit right now, best target first.</summary>
@@ -137,7 +210,7 @@ namespace MidnightHour
         {
             candidates.Clear();
             foreach (var e in Enemy.All)
-                if (RoleEffects.CanAffect(Def, e) && InRange(e)) candidates.Add(e);
+                if (RoleEffects.CanTarget(Def, e) && InRange(e)) candidates.Add(e);
             candidates.Sort((a, b) => RoleEffects.TargetScore(Def, b).CompareTo(RoleEffects.TargetScore(Def, a)));
             return candidates;
         }
@@ -183,7 +256,7 @@ namespace MidnightHour
             float bestScore = float.MinValue;
             foreach (var e in Enemy.All)
             {
-                if (!RoleEffects.CanAffect(Def, e) || !InRange(e)) continue;
+                if (!RoleEffects.CanTarget(Def, e) || !InRange(e)) continue;
                 float score = RoleEffects.TargetScore(Def, e);
                 if (score > bestScore)
                 {
