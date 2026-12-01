@@ -374,8 +374,16 @@ namespace MidnightHour
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.8f);
         }
 
+        /// <summary>A boss with abilities entered the field (the Jailer).</summary>
+        public void OnBossAppeared(Enemy boss)
+        {
+            Banner($"{boss.Def.displayName.ToUpperInvariant()}  -  ITS CHAINS HOLD EVERY SEAL", DangerRed);
+            if (CameraRig.Instance != null) CameraRig.Instance.Shake(0.5f);
+        }
+
         public void OnEnemyKilled(Enemy e)
         {
+            if (e.Def.IsBoss) Banner("THE CHAINS SHATTER", SealGold);
             Kills++; // kills give no SP (STORY.md §2)
             PlaySfx(killSound, 0.5f);
         }

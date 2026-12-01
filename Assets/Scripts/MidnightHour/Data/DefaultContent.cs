@@ -11,7 +11,7 @@ namespace MidnightHour
     {
         // Indices into Enemies(), used by the floors below. Order = STORY.md §3, floor by floor.
         public const int Maya = 0, Sigil = 1, Drive = 2, Wheel = 3, Knight = 4, Turret = 5, Tiara = 6, Idol = 7,
-                         Twins = 8, Mother = 9, Relic = 10, Magus = 11, Musha = 12, Table = 13, Reaper = 14;
+                         Twins = 8, Mother = 9, Relic = 10, Magus = 11, Musha = 12, Table = 13, Jailer = 14;
 
         /// <summary>Field limit per floor (STORY.md §2): the closer to the Jailer, the stricter.</summary>
         public static List<int> FieldLimits()
@@ -41,7 +41,7 @@ namespace MidnightHour
         /// HP and speed are PLACEHOLDERS to tune in playtesting (#17). STORY.md only fixes these relations:
         /// Drives and Wheels are fast, Tiaras and Idols fly, Champion Knight is tanky and resists physical,
         /// the Arcane Turret has the highest HP of the regular Shadows, and Hakurou Musha is the strongest
-        /// Shadow in Tziah I. The Reaper stays as the floor-6 boss until the Jailer (#12).
+        /// Shadow in Tziah I. Floor 6's boss is the Jailer, an original Shadow (STORY.md §4).
         /// </summary>
         public static List<EnemyDef> Enemies()
         {
@@ -50,6 +50,15 @@ namespace MidnightHour
             var table = S("Sleeping Table", 1500f, 0.9f, E(Element.Ice, Element.Light, Element.Dark), None,
                           PrimitiveType.Cube, new Vector3(2.2f, 1.1f, 1.6f), new Color(0.3f, 0.22f, 0.08f), rank: FloorBoss);
             table.blocksAilments = true;
+            // Floor 6: the Jailer (STORY.md §4). Its chains seal the stairs and suppress the Personas: in the fight it
+            // chains one tower at a time and summons Shadows at its feet. It can't be knocked down.
+            var jailer = S("The Jailer", 3200f, 1.0f, None, None,
+                           PrimitiveType.Capsule, new Vector3(1.5f, 1.7f, 1.5f), new Color(0.09f, 0.08f, 0.07f), rank: ShadowRank.Boss);
+            jailer.chainEvery = 8f;
+            jailer.chainDuration = 4f;
+            jailer.summonEvery = 15f;
+            jailer.summonEnemyIndex = Magus;
+            jailer.summonCount = 2;
             return new List<EnemyDef>
             {
                 // Floor 1: basic Shadows
@@ -84,9 +93,7 @@ namespace MidnightHour
                 S("Hakurou Musha", 420f, 2.6f, E(Element.Light, Element.Dark), None,
                   PrimitiveType.Capsule, new Vector3(1.1f, 1.2f, 1.1f), new Color(0.3f, 0.3f, 0.32f)),
                 table,
-                // Floor 6: placeholder boss until the Jailer (#12)
-                S("The Reaper", 3200f, 1.1f, None, None,
-                  PrimitiveType.Capsule, new Vector3(1.3f, 1.5f, 1.3f), new Color(0.02f, 0.02f, 0.02f), rank: ShadowRank.Boss),
+                jailer,
             };
         }
 
@@ -386,9 +393,9 @@ namespace MidnightHour
                      W(G(Mother, 3, 1.8f), G(Magus, 4, 1.1f, 1f)),
                      W(G(Musha, 2, 3f), G(Twins, 3, 1f, 1f), G(Magus, 3, 1f, 1f)),
                      W(G(Table, 1, 1f))),
-                // 6: boss floor. The Reaper + mixed summons are placeholders for the Jailer and its summons (#12)
+                // 6: boss floor. Mixed Shadows, then the Jailer with an escort (it summons more during the fight)
                 F(6, Layout6, W(G(Maya, 6, 0.6f), G(Drive, 4, 0.8f, 1f), G(Tiara, 4, 0.9f, 1f)),
-                     W(G(Reaper, 1, 1f), G(Knight, 3, 2f, 2f), G(Idol, 3, 1.2f, 1f))),
+                     W(G(Jailer, 1, 1f), G(Knight, 3, 2f, 2f), G(Idol, 3, 1.2f, 1f))),
             };
         }
 

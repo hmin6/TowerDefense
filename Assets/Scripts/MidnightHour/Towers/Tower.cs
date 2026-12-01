@@ -46,8 +46,30 @@ namespace MidnightHour
             }
         }
 
-        /// <summary>True while the Jailer's chains hold this tower (#12). Placeholder until then.</summary>
-        public bool IsChained { get { return false; } }
+        /// <summary>True while the Jailer's chains hold this tower: it can't turn, fire, or use its aura (STORY.md §4).</summary>
+        public bool IsChained { get { return chainTimer > 0f; } }
+
+        float chainTimer;
+        GameObject chains;
+
+        /// <summary>The Jailer binds this tower for <paramref name="seconds"/>.</summary>
+        public void Chain(float seconds)
+        {
+            chainTimer = Mathf.Max(chainTimer, seconds);
+            if (chains == null)
+            {
+                chains = new GameObject("Chains");
+                chains.transform.SetParent(transform, false);
+                Color c = new Color(0.42f, 0.4f, 0.36f);
+                float h = Mathf.Max(0.5f, Def.height);
+                for (int i = 0; i < 3; i++)
+                    VisualFactory.Prim(PrimitiveType.Cylinder, chains.transform, new Vector3(0f, h * (0.25f + 0.3f * i), 0f),
+                                       new Vector3(1.05f, 0.05f, 1.05f), c, 0.1f);
+                VisualFactory.Prim(PrimitiveType.Cube, chains.transform, new Vector3(0f, h * 0.5f, -0.55f), new Vector3(0.3f, 0.36f, 0.14f),
+                                   new Color(0.85f, 0.66f, 0.24f), 0.6f, false, "Padlock");
+            }
+            chains.SetActive(true);
+        }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -109,6 +131,14 @@ namespace MidnightHour
             retargetTimer -= dt;
 
             if (buffMarker != null) buffMarker.SetActive(RoleEffects.SupportBonusAt(transform.position, this) > 0f);
+
+            if (chainTimer > 0f)
+            {
+                chainTimer -= dt;
+                if (chainTimer <= 0f && chains != null) chains.SetActive(false);
+                if (aimLine != null) aimLine.enabled = false;
+                return; // bound by the Jailer's chains: no turning, no firing
+            }
 
             if (orgiaTimer > 0f)
             {

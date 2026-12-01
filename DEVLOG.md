@@ -26,6 +26,33 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #12 The Jailer
+**Time spent:** _(fill in)_
+**Goal:** the original floor-6 boss replaces the Reaper: it chains towers and summons Shadows.
+
+### Done
+- **Boss abilities are data** on `EnemyDef` (`chainEvery`, `chainDuration`, `summonEvery`, `summonEnemyIndex`, `summonCount`). The new `Enemies/BossAbilities.cs` runs them in game time, during battle only. Any Shadow with those numbers gets the component.
+- **Chains:**
+  - every 8 s the Jailer binds the unchained tower with the highest damage × fire rate, for 4 s
+  - `Tower.Chain` shows chain rings and a padlock on the tower; while chained it can't turn, fire, pulse or give an aura (Sarasvati, Lakshmi, Thoth all respect `IsChained`)
+  - a chain bolt (`Zap`) flies from the Jailer to the tower, with "CHAINED!"
+- **Summons:** every 15 s, 2 Magical Magus appear at the Jailer's own place on the path (`Factory.SpawnEnemy` and `Enemy.Init` take a start distance). They count towards the wave, so the floor only clears when they're gone too.
+- **Look:** a big dark capsule wrapped in chain rings, crossed chains and gold padlocks.
+- **Story beats:** "THE JAILER - ITS CHAINS HOLD EVERY SEAL" when it appears, and "THE CHAINS SHATTER" when it falls (Fuuka's lines come in #13).
+- **Big bars:** the final boss and floor bosses (Turrets, Table) get big bars at the top, stacked up to 3, with weakness pips and DOWN. Floor bosses can still be knocked down (the student's default).
+- `ContentVersion` 9. README: the enemy row and a Jailer A+ bullet.
+
+### Problems & fixes
+- Summoned Shadows used to always appear at the spawn. They now enter the path at the Jailer's distance, so they don't start a full lap behind it.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #13 Fuuka's lines and the Tziah gold look
+
+---
+
 ## 2026-11-30: #11 Signature skills
 **Time spent:** _(fill in)_
 **Goal:** each member's signature skill through the #10 skill system (Persona Swap already landed in #10).
