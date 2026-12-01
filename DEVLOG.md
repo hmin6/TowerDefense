@@ -26,6 +26,48 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-12-01: #20 Non-basic assets
+**Time spent:** _(fill in)_
+**Goal:** meet requirement A's "non-basic assets" with openly licensed models, music, sound effects and a font, and credit every one.
+
+### Done
+- **Housekeeping:** merged PR #44 into `dev`, merged `dev` into `main` with a merge commit (PR #45, which closed #16), and fast-forwarded `dev` to `main`.
+- **Assets, all downloaded from their official pages and checked to be CC0 or SIL OFL** (they live in `Assets/Resources/MidnightHour/`, with license files or license notes beside them):
+  - **Quaternius Animated Monster Pack:** Bat, Dragon, Skeleton and Slime, used for 12 of the Shadow types
+  - **Quaternius LowPoly RPG Characters:** six figures used as stand-ins for the Personas (no Persona likeness)
+  - **Juhani Junkala, Chiptune Adventures:** a floor track and a boss track
+  - **SFX:** "80 CC0 RPG SFX" (rubberduck) and "RPG Sound Pack" (artisticdude)
+  - **Font:** Bebas Neue (OFL)
+- **Wiring** (`Core/ArtLibrary.cs`): at startup it fills every *empty* Model Prefab, sound, music and font slot by name, so anything assigned in the Inspector wins (GameBootstrap → Art → `Use Bundled Art`). This avoids hand-editing scene references or `.meta` files.
+- **Shadow models:** sized to the placeholder shape, centred (so towers still aim at the middle), tinted per type, and given the white mask with weakness-coloured eyes. Walk / Fly / Idle clips loop with the Playables API (`Core/ModelAnimation.cs`), so there's no Animator Controller asset. The Arcane Turret, Sleeping Table, Jailer and Opulent Hand keep their built shapes.
+- **Persona figures** stand on the tower pillars, so tower heights still differ (requirement B). They turn upright to face the target, while an invisible head pivot does the actual aiming.
+- **Audio:** a sound when a skill goes off, the Jailer's chain sound, and a boss track while the Jailer is out. Weakness, All-Out, kill, defeat and victory sounds, plus firing sounds by damage type (the fastest towers stay quiet). The display font is on headers, banners, buttons and names.
+- New per-model fields on towers and Shadows: `modelHeight`, `modelYaw`, `modelTint`.
+- **Docs:** README (the requirement-A row, credits, "Using your own art") and REQUIREMENTS.md (C11 / U11, G3, M1 and P4 done).
+
+### Problems & fixes
+- Kenney's sound packs need a signed link from their download button. Scripting that was blocked here, so CC0 packs from OpenGameArt (direct downloads) were used instead. Kenney's Impact and Interface Sounds are optional extras the student can add by hand.
+- I can't see the models in the Editor, so their facing, scale and materials are unverified. `modelYaw` / `modelHeight` / `modelTint` let the student correct any of them in the Inspector.
+- Matthew Pablo's "Colossal Boss Battle Theme" was CC-BY on OpenGameArt, but his own site now says to contact him before using his music, so "Omens" was used instead.
+- `ParticleSystemShapeType` has no cylinder, so the aura emits from a box column around the figure.
+
+- **Tartarus pass (same PR, after the first import):**
+  - **Music** replaced with darker CC-BY 3.0 tracks: "Mysterious Ambience" (cynicmusic, credit pixelsphere.org) while deploying and between floors, "Perpetual Tension" (Zander Noriega) in battle, and "Omens" (Eliot Corley) while the Jailer is out. `GameManager.UpdateMusic` picks the track from the phase.
+  - **Shadows:** a near-black glossy body, dark smoke particles, and a new simple blue mask (a plate with a brow ridge and dark eye slots), with the weakness-coloured eyes kept.
+  - **Personas:** `Towers/PersonaAura.cs` adds motes and a soft light in the Persona's colour, plus a blue-flame burst when it fires (5 particles), pulses (14) or uses a skill (40).
+  - **Volume:** `Music Volume` (0.4) and `Sfx Volume` (0.7) under GameBootstrap → Volume. They're tunable outside Play mode, apply live in Play mode, and **[** / **]** change the music in game (shown in a notice and on the pause screen).
+- **Particles** use a generated soft-dot texture (`VisualFactory.SoftParticleMaterial`), so there's no texture asset. `RendererBounds` now ignores particles and lines, so smoke doesn't inflate the freeze shell or the colliders.
+
+### AI prompts that mattered
+- "Use only CC0 / free-license assets ... Wire them into the existing prefab and audio slots, record every asset's source and license in the README credits."
+- "Make the look and sound fit Tartarus."
+
+### Next
+- [ ] Student imports and tests (Unity generates the `.meta` files, which go in this PR)
+- [ ] #18 README author, screenshot and final credits check
+
+---
+
 ## 2026-12-01: #16 Requirement check
 **Time spent:** _(fill in)_
 **Goal:** check every CSCI 381 / 780 requirement against the game, and fix what code can fix.

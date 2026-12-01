@@ -74,12 +74,16 @@ namespace MidnightHour
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public void Init(TowerDef def, int typeIndex, Transform headTransform, Transform muzzleTransform)
+        Transform figure;
+
+        /// <param name="figureTransform">The Persona's figure standing on the pillar (null for the placeholder orb). It turns with the aim, upright.</param>
+        public void Init(TowerDef def, int typeIndex, Transform headTransform, Transform muzzleTransform, Transform figureTransform = null)
         {
             Def = def;
             TypeIndex = typeIndex;
             head = headTransform;
             muzzle = muzzleTransform;
+            figure = figureTransform;
             aimLine = VisualFactory.Line(transform, new Color(def.color.r, def.color.g, def.color.b, 0.8f), 0.05f, "Aim Line");
             aimLine.positionCount = 2;
             aimLine.enabled = false;
@@ -198,6 +202,7 @@ namespace MidnightHour
             LastAimPoint = aim;
             if (launch.sqrMagnitude > 1e-4f)
                 head.rotation = Quaternion.RotateTowards(head.rotation, Quaternion.LookRotation(launch), TurnSpeed * dt);
+            if (figure != null) figure.rotation = Quaternion.Euler(0f, head.eulerAngles.y, 0f);
 
             aimLine.enabled = gm.showAimLines;
             if (aimLine.enabled)
@@ -214,8 +219,18 @@ namespace MidnightHour
             }
         }
 
+        PersonaAura aura;
+
+        /// <summary>The blue-flame shimmer (a few particles per shot, a burst for a skill).</summary>
+        public void Flare(int particles)
+        {
+            if (aura == null) aura = GetComponent<PersonaAura>();
+            if (aura != null) aura.Flare(particles);
+        }
+
         void Fire(Vector3 launch)
         {
+            Flare(5);
             float damage = EffectiveDamage;
             float size = 1f;
             var rs = Def.roleStats;
@@ -257,6 +272,7 @@ namespace MidnightHour
             if (!any) return;
 
             cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
+            Flare(14);
             float damage = EffectiveDamage;
             Vector3 c = transform.position;
             foreach (var e in new List<Enemy>(Enemy.All))
@@ -298,6 +314,7 @@ namespace MidnightHour
             if (launch.sqrMagnitude > 1e-4f)
                 head.rotation = Quaternion.LookRotation(launch);
             Projectile.Spawn(this, muzzle.position, launch, EffectiveDamage);
+            Flare(5);
             cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
         }
 
