@@ -239,6 +239,7 @@ namespace MidnightHour
             switch (gm.State)
             {
                 case GameState.Briefing: DrawBriefing(gm); break;
+                case GameState.Intro: DrawIntro(gm); break;
                 case GameState.PartySelect: DrawPartySelect(gm); break;
                 case GameState.Bond: DrawBond(gm); break;
                 case GameState.Scan: DrawScan(gm); break;
@@ -246,7 +247,7 @@ namespace MidnightHour
                 case GameState.GameOver: DrawEnd(gm, false); break;
             }
 
-            if (gm.State != GameState.Briefing) DrawFuuka(gm);
+            if (gm.State != GameState.Briefing && gm.State != GameState.Intro) DrawFuuka(gm);
 
             if (gm.IsPaused)
             {
@@ -950,6 +951,39 @@ namespace MidnightHour
                  sCenter, Grey);
         }
 
+        /// <summary>The story intro (STORY.md §2): the stairs seal, and Fuuka explains, a page at a time.</summary>
+        void DrawIntro(GameManager gm)
+        {
+            Dim();
+            Slanted(-3f, new Vector2(W * 0.5f, 150f), () =>
+            {
+                Fill(new Rect(-100f, 90f, W + 200f, 120f), new Color(0.1f, 0.08f, 0.03f, 0.95f));
+                Fill(new Rect(-100f, 200f, W + 200f, 8f), Gold);
+                Text(new Rect(0f, 98f, W, 70f), "THE STAIRS SEAL", sBanner, Gold);
+                Text(new Rect(0f, 166f, W, 34f), "Tartarus  ·  Tziah  ·  September", sCenter, White);
+            });
+
+            int page = Mathf.Clamp(gm.IntroPage, 0, gm.IntroPages - 1);
+            float w = Mathf.Min(1100f, W - 80f);
+            string line = FuukaLines.Intro[page];
+            float th = sBody.CalcHeight(new GUIContent(line), w - 200f);
+            Rect box = new Rect((W - w) * 0.5f, 330f, w, Mathf.Max(150f, th + 50f));
+            Block(box);
+            Fill(box, new Color(0.02f, 0.05f, 0.06f, 0.95f));
+            Fill(new Rect(box.x, box.y, 10, box.height), FuukaTeal);
+            Text(new Rect(box.x + 28, box.y + 22, 140, 30), "FUUKA", sHeader, FuukaTeal);
+            Text(new Rect(box.x + 28, box.y + 56, 140, 24), "navigator", sSmall, new Color(0.7f, 0.8f, 0.8f));
+            Text(new Rect(box.x + 180, box.y + 24, w - 200f, th + 10f), line, sBody, White);
+            Text(new Rect(box.x, box.yMax - 32, w - 24, 26), $"{page + 1} / {gm.IntroPages}", sTagRight, Grey);
+
+            float by = box.yMax + 40f;
+            const float bw = 380f, gap = 40f;
+            float x0 = (W - (bw * 2f + gap)) * 0.5f;
+            bool last = page >= gm.IntroPages - 1;
+            if (Button(new Rect(x0, by, bw, 68f), last ? "CHOOSE THE PARTY   [Enter]" : "NEXT   [Enter]", Red, White)) gm.NextIntroPage();
+            if (Button(new Rect(x0 + bw + gap, by, bw, 68f), "SKIP   [Esc]", new Color(0.22f, 0.22f, 0.26f), White)) gm.SkipIntro();
+        }
+
         void DrawPartySelect(GameManager gm)
         {
             Dim();
@@ -1018,6 +1052,16 @@ namespace MidnightHour
             if (Button(btn, first ? "ENTER TARTARUS   [Enter]" : "CONTINUE   [Enter]", Red, White, ok))
                 gm.ConfirmParty();
             Text(new Rect(0f, btn.yMax + 18f, W, 30f), "Press 1-8 or click a member to add or remove them.   Enter to confirm.", sCenter, Grey);
+
+            // Floor 1's guided tutorial can be switched off before the climb.
+            var tut = Tutorial.Instance;
+            if (first && tut != null)
+            {
+                Rect toggle = new Rect(btn.xMax + 30f, btn.y + 10f, 300f, 48f);
+                if (Button(toggle, tut.enabledThisRun ? "TUTORIAL: ON" : "TUTORIAL: OFF",
+                           tut.enabledThisRun ? new Color(0.1f, 0.4f, 0.38f) : new Color(0.22f, 0.22f, 0.26f), White))
+                    tut.enabledThisRun = !tut.enabledThisRun;
+            }
         }
 
         /// <summary>

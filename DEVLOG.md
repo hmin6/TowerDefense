@@ -26,6 +26,34 @@ Template: copy this block for each session.
 
 ---
 
+## 2026-11-30: #26 Story intro and the Floor 1 tutorial
+**Time spent:** _(fill in)_
+**Goal:** a short story intro before the party screen, and a Floor 1 that teaches the game with Fuuka's lines.
+
+### Done
+- **Intro** (`GameState.Intro`): after the briefing, Fuuka explains in four pages: the stairs sealed, the chains, the seals breaking floor by floor, the suppression of the Personas, and "choose who climbs with Makoto". Enter or NEXT advances, Esc or SKIP skips. The lines are `FuukaLines.Intro`, matching STORY.md §1. Retreat goes straight back to the party screen, without the intro.
+- **Tutorial** (the new `Core/Tutorial.cs`), on Floor 1 only, one prompt per moment, once per session (so not after Retry floor):
+  - deploy: how to place, and the field limit
+  - first placement: SP costs, the owner's bar, and how SP comes back
+  - first Shadow: its eye colour = its weakness (slow-motion hold)
+  - first knockdown: ONE MORE and the All-Out Attack (slow-motion hold)
+  - first skill ready: how to click it and target it, and its cost
+- `GameManager.TutorialHold` runs the game at 0.2× for 1.6 real seconds, so the important prompts can be read without stopping the game.
+- **Switches:** TUTORIAL ON/OFF on the first party screen, plus `playIntro` and `tutorial` on GameBootstrap > Story.
+- The placement help overlay (requirement B) is unchanged and still always available.
+- README: an intro and tutorial A+ bullet, and the intro keys.
+
+### Problems & fixes
+- The tutorial and Fuuka's arrival lines share one box, so the tutorial's ordinary lines queue behind her arrival and callout, and only the two important prompts interrupt.
+
+### AI prompts that mattered
+- (batch build, see the #22 entry)
+
+### Next
+- [ ] #15 the Opulent Hand
+
+---
+
 ## 2026-11-30: #14 Bonds between floors
 **Time spent:** _(fill in)_
 **Goal:** replace the starter kit's Social Links with bonds at the stairs breather.

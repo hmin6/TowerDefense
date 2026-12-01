@@ -54,6 +54,12 @@ namespace MidnightHour
         [Tooltip("Makoto's one skill: Persona Swap. Its SP cost is the incoming Persona's placement cost.")]
         public SkillDef personaSwap = DefaultContent.PersonaSwap();
 
+        [Header("Story (#26)")]
+        [Tooltip("Fuuka's story intro after the briefing (skippable with Esc).")]
+        public bool playIntro = true;
+        [Tooltip("Floor 1's guided tutorial prompts (also switchable on the party screen).")]
+        public bool tutorial = true;
+
         [Header("Look (Tziah I: gold, palace-like corridors)")]
         public bool buildEnvironment = true;
         public Color groundColor = new Color(0.13f, 0.1f, 0.05f);
@@ -178,6 +184,8 @@ namespace MidnightHour
             gm.ConfigureRoster(members, makotoPersonas);
 
             systems.AddComponent<SkillSystem>();
+            gm.playIntro = playIntro;
+            systems.AddComponent<Tutorial>().enabledThisRun = tutorial;
             var placer = systems.AddComponent<TowerPlacer>();
             placer.mapHalfExtents = boardHalfSize - Vector2.one * 0.8f;
             placer.pathClearance = pathWidth * 0.5f + 0.7f;

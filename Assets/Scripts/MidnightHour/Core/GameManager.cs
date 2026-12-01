@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace MidnightHour
 {
-    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect, Bond }
+    public enum GameState { Briefing, Planning, Battle, Scan, Victory, GameOver, PartySelect, Bond, Intro }
 
     /// <summary>
     /// Game rules and flow (STORY.md §2). S.E.E.S. climbs 6 sealed floors of Tartarus:
     ///
-    ///   Briefing -> PartySelect (Makoto + 3) -> Scan (arrive: the stairs seal, Fuuka scans floor 1)
+    ///   Briefing -> Intro (Fuuka explains) -> PartySelect (Makoto + 3) -> Scan (arrive: the stairs seal, Fuuka scans floor 1)
     ///     -> Planning (deploy) -> Battle (the floor's waves) -> SEAL BROKEN
     ///     -> Scan (the stairs breather: Fuuka previews the next floor) -> Bond (talk with a friend)
     ///     -> PartySelect (swap members)
@@ -65,6 +65,10 @@ namespace MidnightHour
         [Tooltip("Highest rank a bond can reach (talking again keeps adding a rank until then).")]
         public int maxBondRank = 5;
 
+        [Header("Story (#26)")]
+        [Tooltip("Play Fuuka's story intro after the briefing.")]
+        public bool playIntro = true;
+
         [Header("All-Out Attack")]
         [Tooltip("Fraction of each Shadow's MAX HP dealt when every Shadow on the field is knocked down.")]
         public float allOutDamageFraction = 0.5f;
@@ -115,7 +119,7 @@ namespace MidnightHour
         {
             get
             {
-                return State == GameState.Briefing || State == GameState.PartySelect || State == GameState.Bond ||
+                return State == GameState.Briefing || State == GameState.Intro || State == GameState.PartySelect || State == GameState.Bond ||
                        State == GameState.Scan || State == GameState.Victory || State == GameState.GameOver;
             }
         }
@@ -207,6 +211,11 @@ namespace MidnightHour
         void Update()
         {
             HandleKeys();
+            if (tutorialHold > 0f)
+            {
+                tutorialHold -= Time.unscaledDeltaTime;
+                if (tutorialHold <= 0f) ApplyTimeScale();
+            }
 
             if (State == GameState.Battle)
             {
@@ -229,6 +238,7 @@ namespace MidnightHour
             if (InputCompat.Down(GameKey.StartNight))
             {
                 if (State == GameState.Briefing) BeginGame();
+                else if (State == GameState.Intro) NextIntroPage();
                 else if (State == GameState.Planning) StartBattle();
                 else if (State == GameState.Scan) ContinueFromScan();
                 else if (State == GameState.PartySelect) ConfirmParty();
@@ -249,6 +259,8 @@ namespace MidnightHour
                 for (int i = 0; i < 4; i++)
                     if (InputCompat.Down(PartyKeys[i])) ChooseBond(i);
             }
+
+            if (State == GameState.Intro && InputCompat.Down(GameKey.Cancel)) SkipIntro();
 
             if (InputCompat.Down(GameKey.Pause) && CanPlaceNow) TogglePause();
             if (InputCompat.Down(GameKey.Speed)) CycleSpeed();
@@ -271,7 +283,17 @@ namespace MidnightHour
 
         void ApplyTimeScale()
         {
-            Time.timeScale = (State == GameState.GameOver || IsPaused) ? 0f : GameSpeed;
+            float speed = tutorialHold > 0f ? 0.2f : GameSpeed; // the tutorial's slow-motion hold
+            Time.timeScale = (State == GameState.GameOver || IsPaused) ? 0f : speed;
+        }
+
+        float tutorialHold;
+
+        /// <summary>Slow motion for a moment, so an important tutorial prompt can be read (real seconds).</summary>
+        public void TutorialHold(float seconds)
+        {
+            tutorialHold = Mathf.Max(tutorialHold, seconds);
+            ApplyTimeScale();
         }
 
         public void TogglePause()
@@ -291,6 +313,28 @@ namespace MidnightHour
         public void BeginGame()
         {
             ResetGame();
+            if (playIntro)
+            {
+                IntroPage = 0;
+                SetState(GameState.Intro); // the stairs seal, and Fuuka explains (then the party screen)
+            }
+        }
+
+        // ---- story intro (STORY.md §2: before the party screen)
+
+        public int IntroPage { get; private set; }
+        public int IntroPages { get { return FuukaLines.Intro.Length; } }
+
+        public void NextIntroPage()
+        {
+            if (State != GameState.Intro) return;
+            IntroPage++;
+            if (IntroPage >= IntroPages) SkipIntro();
+        }
+
+        public void SkipIntro()
+        {
+            if (State == GameState.Intro) SetState(GameState.PartySelect);
         }
 
         /// <summary>Planning -> Battle: the floor's waves start, one after another.</summary>
